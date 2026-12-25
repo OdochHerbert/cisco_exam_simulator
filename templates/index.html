@@ -1,0 +1,3080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap">
+<title>CCNP NetSim — Flask Edition</title>
+<style>
+  :root{
+    --bg:#22211e; --panel:#2c2a26; --panel2:#34322d; --line:#423f39;
+    --ink:#eae8e4; --dim:#9b968b; --accent:#dd8a6e; --good:#3ddc97; --bad:#ff6b6b;
+    --term-bg:#1f1d1b; --term-ink:#c8e6c9;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:radial-gradient(1200px 600px at 20% -10%, #32302b 0%, #22211e 60%) fixed;
+    color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  header{display:flex;align-items:center;gap:14px;padding:10px 16px;
+    background:linear-gradient(180deg,#2d2b27,#272622);border-bottom:1px solid var(--line);flex:0 0 auto}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.3px;white-space:nowrap}
+  .brand small{display:block;font-weight:500;color:var(--dim);font-size:11px;letter-spacing:.6px}
+  .brand small b{color:#3ddc97;font-weight:600}
+  .labs{display:flex;gap:6px;flex:1;overflow-x:auto;scrollbar-width:thin}
+  .lab-btn{background:var(--panel2);border:1px solid var(--line);color:var(--dim);
+    padding:6px 11px;border-radius:8px;font-size:12px;cursor:pointer;white-space:nowrap;
+    transition:.15s;display:flex;align-items:center;gap:7px}
+  .lab-btn:hover{color:var(--ink);border-color:#59554d}
+  .lab-btn.active{background:#3f3d37;border-color:var(--accent);color:#f6f5f3}
+  .lab-btn .dot{width:7px;height:7px;border-radius:50%;background:#4c4942}
+  .lab-btn.done .dot{background:var(--good);box-shadow:0 0 8px #3ddc9788}
+  .hdr-actions{display:flex;gap:8px;align-items:center}
+  .btn{background:#383631;border:1px solid #514e46;color:var(--ink);border-radius:8px;
+    padding:7px 13px;font-size:12.5px;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:var(--accent);color:#fff}
+  .layer.hidden{display:none}
+  .topicbar.inner{margin:10px 0 14px}
+  .bd-card{border:1px solid var(--line);border-radius:9px;padding:13px 15px;margin:0 0 12px;
+    background:#2c2a26}
+  .bd-card h3{margin:0 0 7px;font-size:14px;color:#edc0b1}
+  .bd-card p{margin:0 0 9px;line-height:1.55;color:#dfdcd6}
+  .btn.ghost.dive{margin-top:9px;font-size:11.5px;border-color:#c06445;color:#e3a591}
+  .deepbar{display:flex;gap:9px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
+  .dnode{border-left:2px solid var(--line);margin:0 0 6px;padding-left:11px}
+  .dnode.d1{border-left-color:#c06445}
+  .dnode.d2{border-left-color:#67635a}
+  .dnode.done>.dhead .dh{color:#3ddc97}
+  .dhead{display:flex;align-items:center;gap:7px;cursor:pointer;padding:6px 4px;border-radius:6px}
+  .dhead:hover{background:#32302b}
+  .dtoggle{width:12px;color:#817c71;font-size:11px}
+  .dh{font-size:13px;color:#e9e7e3;font-weight:600}
+  .dnode.d2 .dh{font-size:12.3px;font-weight:500}
+  .dnode.d3 .dh{font-size:11.8px;font-weight:400;color:#d1cdc5}
+  .dtag{font-size:9px;letter-spacing:1px;color:#706c62;border:1px solid var(--line);
+    border-radius:4px;padding:1px 4px}
+  .dmark{margin-left:auto;background:transparent;border:1px solid var(--line);color:#6f6a60;
+    border-radius:5px;font-size:10px;padding:2px 6px;cursor:pointer}
+  .dmark.on{color:#292824;background:#3ddc97;border-color:#3ddc97}
+  .dbody{display:none;padding:2px 0 8px 19px}
+  .dnode.open>.dbody{display:block}
+  .dbody p{margin:0 0 8px;line-height:1.55;color:#cfcbc2;font-size:12.5px}
+  .dbody ul.detail{margin:0 0 8px}
+  h5.sec.sub{margin:14px 0 6px;font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;
+    color:var(--dim);border-bottom:1px dashed var(--line);padding-bottom:5px}
+  .btn.primary{background:linear-gradient(180deg,#ab5336,#90452c);border-color:#c06445;font-weight:600}
+  .btn.primary:hover{background:linear-gradient(180deg,#bd5e3f,#a04d32)}
+  .btn.ghost{background:transparent}
+  /* Split screen: chapter details on the left half, topic + topology on the
+     right half. In a lab the right half holds the console instead. */
+  main{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);
+    flex:1;min-height:0}
+  #taskPane{grid-column:1;grid-row:1}
+  #topoPane{grid-column:2;grid-row:1;border-left:1px solid var(--line)}
+  #termPane{grid-column:2;grid-row:1}
+  /* study mode keeps the topology beside the notes rather than hiding it */
+  main.single{grid-template-columns:1fr 1fr}
+  main.single #termPane{display:none}
+  main.single #topoPane{display:flex}
+  main.single #taskPane{grid-column:1;grid-row:1}
+  /* a lab puts the console under the topology rather than beside it */
+  main.lab{grid-template-columns:1fr 1fr;grid-template-rows:minmax(220px,42vh) minmax(0,1fr)}
+  main.lab #topoPane{grid-column:1 / -1;grid-row:1;border-left:0;
+    border-bottom:1px solid var(--line)}
+  main.lab #termPane{grid-column:1;grid-row:2}
+  main.lab #taskPane{grid-column:2;grid-row:2}
+  @media (max-width:1100px){
+    main,main.lab{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  }
+  #topoPane{background:var(--panel);display:flex;flex-direction:column;min-height:0;
+    min-width:0}
+  .topo-tools{display:flex;align-items:center;gap:14px}
+  .topo-tools .addrtoggle{margin:0;text-transform:none;letter-spacing:0;font-size:11px}
+  .pane-h{padding:11px 14px;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);
+    border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  #topoWrap{flex:1;position:relative;min-height:180px;overflow:hidden;background:
+    linear-gradient(#292824 1px,transparent 1px) 0 0/22px 22px,
+    linear-gradient(90deg,#292824 1px,transparent 1px) 0 0/22px 22px}
+  #topo{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+  #topo.panning{cursor:grabbing}
+  .zoomctl{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:2px;
+    background:rgba(31,30,29,.92);border:1px solid #4f4c44;border-radius:9px;padding:3px 4px;
+    font-family:var(--mono);font-size:10.5px;color:#c7c3b8;user-select:none}
+  .zoomctl span{min-width:38px;text-align:center;color:#b5afa0}
+  .zoomctl .icon-btn{width:22px;height:22px;font-size:13px;line-height:1}
+  #legend{padding:10px 12px;border-top:1px solid var(--line);font-size:11px;color:var(--dim);
+    display:flex;flex-wrap:wrap;gap:10px}
+  .lg{display:flex;align-items:center;gap:5px}
+  .lg i{width:16px;height:3px;border-radius:2px;display:inline-block}
+  #ifaceList{padding:6px 12px;border-top:1px solid var(--line);font-size:11px;
+    font-family:var(--mono);color:var(--dim);max-height:76px;overflow:auto;
+    line-height:1.5;white-space:pre-wrap}
+  #ifaceList b{color:#c7c3b8}
+  .hintline{margin-left:auto;color:#767166;font-size:10.5px}
+  .topo-hint{padding:8px 12px;font-size:11px;color:var(--dim);border-top:1px solid var(--line);line-height:1.45}
+  .addrtoggle{display:inline-flex;align-items:center;gap:6px;color:#c7c3b8;
+    font-size:11px;margin-bottom:5px;cursor:pointer;user-select:none}
+  .addrtoggle input{accent-color:var(--accent);cursor:pointer}
+  #termPane{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--term-bg)}
+  .term-bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#262421;
+    border-bottom:1px solid var(--line);flex:0 0 auto}
+  .dev-tabs{display:flex;gap:5px;overflow-x:auto;scrollbar-width:thin}
+  .dev-tab{font-family:var(--mono);font-size:12px;padding:6px 12px;border-radius:7px 7px 0 0;
+    border:1px solid transparent;border-bottom:none;background:transparent;color:var(--dim);
+    cursor:pointer;display:flex;align-items:center;gap:6px}
+  .dev-tab:hover{color:var(--ink);background:#2d2b27}
+  .dev-tab.active{background:var(--term-bg);border-color:var(--line);color:#edc0b1}
+  .status-led{width:8px;height:8px;border-radius:50%;background:#4b4841}
+  .status-led.up{background:var(--good);box-shadow:0 0 6px #3ddc9799}
+  .term-tools{margin-left:auto;display:flex;gap:6px}
+  .icon-btn{background:#2d2b27;border:1px solid var(--line);color:var(--dim);border-radius:6px;
+    width:28px;height:26px;cursor:pointer;font-size:12px}
+  .icon-btn:hover{color:#fff;border-color:var(--accent)}
+  #term{flex:1;overflow:auto;padding:12px 14px;font-family:var(--mono);font-size:13px;
+    line-height:1.42;color:var(--term-ink);white-space:pre-wrap;word-break:break-word;cursor:text;min-height:0}
+  #term .echo{color:#aea899}
+  #term .prompt-user,#term .prompt-priv{color:#ffd479}
+  #term .prompt-cfg{color:#ffb3f0}
+  #term .err{color:#ff7b72}
+  #term .caret{color:#ff7b72}
+  #term .boot{color:#aaa393}
+  .inputline{display:flex;align-items:center;padding:0 14px 12px;font-family:var(--mono);font-size:13px;
+    background:var(--term-bg);flex:0 0 auto}
+  #promptLabel{color:#ffd479;white-space:pre;font-weight:600}
+  #cmdInput{flex:1;background:transparent;border:0;outline:0;color:#f5f4f2;
+    font-family:var(--mono);font-size:13px;caret-color:#dd8a6e;padding:2px 0}
+  .cmd-hint{font-size:10.5px;color:#726d63;padding:0 14px 8px;font-family:var(--mono)}
+  #taskPane{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .task-body{flex:1;overflow:auto;padding:14px}
+  .lab-title{font-size:15px;font-weight:700;line-height:1.35;margin:0 0 4px}
+  .lab-meta{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+  .chip{font-size:10.5px;padding:3px 8px;border-radius:99px;background:#3b3833;border:1px solid #504d46;
+    color:#c7c3b8;letter-spacing:.3px}
+  .chip.diff{background:#2a2113;border-color:#5a4620;color:#ffcc66}
+  .brief{font-size:12.5px;line-height:1.6;color:#c9c4ba;margin:0 0 16px}
+  h4.sec{font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--dim);
+    margin:16px 0 8px;font-weight:600}
+  ol.tasks{margin:0;padding-left:18px;font-size:12.5px;line-height:1.65;color:#dad7cf}
+  ol.tasks li{margin-bottom:7px}
+  .checks{display:flex;flex-direction:column;gap:6px}
+  .check{display:flex;gap:9px;align-items:flex-start;font-size:12.3px;line-height:1.4;
+    padding:7px 9px;border-radius:8px;background:#2a2824;border:1px solid #3d3a35;color:#b2ac9e}
+  .check.pass{background:#0d211b;border-color:#1d4d3a;color:#a8f0cd}
+  .check .mark{flex:0 0 auto;width:15px;height:15px;border-radius:50%;border:1.5px solid #59564e;
+    margin-top:1px;display:grid;place-items:center;font-size:10px}
+  .check.pass .mark{background:var(--good);border-color:var(--good);color:#04231a}
+  .progress{height:5px;background:#34322d;border-radius:99px;overflow:hidden;margin:6px 0 12px}
+  .progress i{display:block;height:100%;background:linear-gradient(90deg,#c06445,#3ddc97);width:0;transition:.35s}
+  .hintbox{background:#1a1508;border:1px solid #4a3a12;border-radius:8px;padding:10px 12px;
+    font-size:12px;line-height:1.55;color:#e5cf94;margin-top:10px;display:none}
+  .hintbox.show{display:block}
+  .sol{background:#272622;border:1px solid #43413a;border-radius:8px;padding:10px 12px;
+    font-family:var(--mono);font-size:11.5px;line-height:1.6;color:#eab6a4;white-space:pre-wrap;
+    margin-top:10px;display:none;max-height:220px;overflow:auto}
+  .sol.show{display:block}
+  .pane-foot{padding:12px 14px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+  .score{font-size:11px;color:var(--dim);margin-left:auto;align-self:center;font-family:var(--mono)}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;transition:.3s;
+    background:#10261d;border:1px solid #2f7a5a;color:#b7f5d8;padding:11px 20px;border-radius:10px;
+    font-size:13px;box-shadow:0 10px 40px #000a;pointer-events:none;z-index:50;font-weight:600}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.bad{background:#2a1213;border-color:#7a2f35;color:#ffc4c8}
+  /* Routers are small circles: the diagram is about the wiring, not the boxes. */
+  .node circle.body{fill:#36342f;stroke:#69655b;stroke-width:1.6;transition:.2s}
+  .node:hover circle.body{stroke:var(--accent)}
+  .node.sel circle.body{stroke:var(--accent);stroke-width:2.6;filter:url(#glow)}
+  .node text{fill:#edebe8;font-family:var(--mono);font-size:11px;font-weight:600;
+    pointer-events:none}
+  .node .hname{font-size:10.5px;letter-spacing:-.3px}
+  .node .sub{fill:#918c81;font-size:8px;font-weight:400}
+  .link{stroke:#57544c;stroke-width:1.6}
+  .link.up{stroke:#3ddc97}
+  .link.broken{stroke:#c0392b;stroke-dasharray:5 4}
+  /* per-end interface + address captions */
+  .lnk-intf{fill:#b5afa0;font-family:var(--mono);font-size:8px;letter-spacing:.2px}
+  .lnk-ip{fill:#d9c98a;font-family:var(--mono);font-size:8.5px;font-weight:600}
+  .lnk-net{fill:#6f6b61;font-family:var(--mono);font-size:8px}
+  main.single #topoPane #topoWrap{display:none}
+  .pulse{animation:pulse 2.2s infinite}
+  @keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
+  .boot-wait{color:#aaa393;font-style:italic}
+
+  /* ---- import modal ---- */
+  .modal{position:fixed;inset:0;background:rgba(20,19,18,.72);display:flex;
+    align-items:center;justify-content:center;z-index:80;padding:20px;backdrop-filter:blur(3px)}
+  .modal[hidden]{display:none}
+  .modal-card{background:#292824;border:1px solid #4f4c44;border-radius:14px;width:min(620px,100%);
+    max-height:88vh;display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+  .modal-h{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;
+    border-bottom:1px solid var(--line);font-size:14px;color:#edebe8}
+  .modal-b{padding:18px;overflow:auto;font-size:12.5px;color:#d2cec6;line-height:1.55}
+  .modal-f{display:flex;justify-content:flex-end;gap:9px;padding:13px 18px;border-top:1px solid var(--line)}
+  .mlead{margin:0 0 14px}
+  .drop{border:1.5px dashed #5d5951;border-radius:11px;padding:22px 16px;text-align:center;
+    cursor:pointer;transition:.15s;background:#24231f}
+  .drop:hover,.drop.over{border-color:var(--accent);background:#2e2c28}
+  .drop-ico{font-size:26px;color:#dd8a6e;line-height:1;margin-bottom:7px}
+  .drop-sub{font-size:11px;color:#918c81;margin-top:5px}
+  .drop.has{border-style:solid;border-color:#3ddc97}
+  .linkish{color:#dd8a6e;text-decoration:underline}
+  .pickedrow{display:flex;justify-content:flex-end;margin-top:8px}
+  .pickedrow .btn.tiny{font-size:11px;padding:4px 10px;color:#e08a90;border-color:#4a2a2e}
+  .pickedrow .btn.tiny:hover{background:#2a1214;border-color:#7a2f35;color:#ffb4ba}
+  .drop.bad{border-color:#7a2f35;background:#1c0f11}
+  .field{display:block;margin:14px 0 0}
+  .field span{display:block;font-size:11px;color:#9f9a90;margin-bottom:5px;
+    text-transform:uppercase;letter-spacing:.8px}
+  .field input{width:100%;background:#24231f;border:1px solid #504d45;border-radius:8px;
+    color:#edebe8;padding:9px 11px;font-family:var(--mono);font-size:12.5px}
+  .field input:focus{outline:none;border-color:var(--accent)}
+  .tips{margin-top:14px;border:1px solid #43403a;border-radius:9px;padding:10px 13px;background:#24231f}
+  .tips summary{cursor:pointer;color:#bbb5a8;font-weight:600;font-size:12px}
+  .tips ul{margin:9px 0 0;padding-left:18px;color:#bbb5a8;font-size:12px}
+  .tips li{margin:5px 0}
+  .istatus{margin-top:14px;padding:10px 13px;border-radius:9px;background:#35332e;
+    border:1px solid #57544c;color:#ccc8bf;font-size:12.5px}
+  .istatus.err{background:#2a1214;border-color:#6d2b2f;color:#f0b4b4}
+  .istatus code.cmd{display:inline-block;margin:7px 0 2px;background:#24231f;
+    border:1px solid #69655b;border-radius:6px;padding:5px 9px;color:#e5e3df;
+    font-family:var(--mono);font-size:12px}
+  .istatus-sub{margin-top:7px;font-size:11.5px;color:#d69ea4;line-height:1.5}
+  .istatus-sub code{background:#24231f;border:1px solid #4a2a2e;border-radius:4px;
+    padding:1px 5px;font-family:var(--mono);font-size:11px;color:#f0c6ca}
+  .iresult{margin-top:12px;border:1px solid #43403a;border-radius:9px;overflow:hidden}
+  .iresult .row{display:flex;justify-content:space-between;gap:10px;padding:9px 13px;
+    border-bottom:1px solid #3a3732;font-size:12.5px}
+  .iresult .row:last-child{border-bottom:0}
+  .iresult .row b{color:#edebe8}
+  .iresult .pill{font-family:var(--mono);font-size:11px;color:#7fe0b4;white-space:nowrap}
+
+  /* ---- curriculum ---- */
+  .topicbar{display:none;gap:6px;padding:7px 16px;border-bottom:1px solid var(--line);
+    background:#272522;flex:0 0 auto;align-items:center}
+  .topicbar.show{display:flex}
+  .topicbar .tlabel{font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;
+    color:#827d71;margin-right:4px}
+  .topic{background:#32302b;border:1px solid var(--line);color:var(--dim);font-size:12px;
+    padding:5px 14px;border-radius:7px;cursor:pointer;font-weight:600}
+  .topic:hover{color:var(--ink);border-color:#605c53}
+  .topic.on{background:#3f3d37;border-color:var(--accent);color:#eeece9}
+  .topicwrap{display:inline-flex;align-items:center}
+  .topicdel{background:transparent;border:1px solid transparent;color:#827d71;
+    font-size:11px;line-height:1;padding:4px 6px;border-radius:6px;cursor:pointer;margin-left:-3px}
+  .topicdel:hover{color:#ff9aa2;border-color:#5a2a30;background:#251216}
+  .topicadd{background:transparent;border:1px dashed #5e5a51;color:#b5afa0;font-size:11.5px;
+    padding:5px 9px;border-radius:7px;cursor:pointer;white-space:nowrap}
+  .topicadd:hover{color:#eeece9;border-color:var(--accent);background:#32302c}
+  .chapbtn{position:relative}
+  .chapbtn .chapdel{position:absolute;top:-6px;right:-6px;width:17px;height:17px;
+    border-radius:50%;background:#1b1014;border:1px solid #5a2a30;color:#ff9aa2;
+    font-size:9px;line-height:1;display:none;cursor:pointer;padding:0}
+  .chapbtn:hover .chapdel{display:block}
+  .chapbtn .chapdel:hover{background:#33161c;border-color:#8c3a44}
+  /* ---- editor ---- */
+  .ed-card{width:min(860px,100%)}
+  .ed-row{display:flex;gap:10px}
+  .ed-row>*{flex:1}
+  .field{display:block;margin:0 0 12px}
+  .field>span{display:block;font-size:10.5px;letter-spacing:1.1px;text-transform:uppercase;
+    color:#959085;margin-bottom:5px}
+  .field input,.field select,.field textarea{width:100%;background:#262421;border:1px solid #4f4c44;
+    border-radius:8px;color:#ebeae6;font-family:inherit;font-size:12.5px;padding:8px 10px}
+  .field textarea{min-height:290px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;
+    line-height:1.55;font-size:12px}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--accent)}
+  .ed-hint{font-size:11.5px;color:#a09b91;line-height:1.6;margin:0 0 12px}
+  .ed-hint code{background:#262421;border:1px solid #48453e;border-radius:4px;padding:1px 4px;
+    font-size:11px;color:#e6baab}
+  .ed-count{font-size:11px;color:#827d71;text-align:right;margin-top:4px}
+  .ed-err{background:#251216;border:1px solid #5a2a30;color:#ffb3b9;border-radius:8px;
+    padding:8px 11px;font-size:12px;margin-bottom:10px}
+  .ed-ok{background:#0f2419;border:1px solid #2a5a3a;color:#9fe3b4;border-radius:8px;
+    padding:8px 11px;font-size:12px;margin-bottom:10px}
+  .libstat{font-size:10.5px;color:#827d71;letter-spacing:.4px}
+  .lab-meta .btn.tiny{font-size:10.5px;padding:3px 8px;border-radius:6px}
+  #paneDelBtn{color:#e08a90;border-color:#4a2a2e}
+  #paneDelBtn:hover{background:#2a1214;border-color:#7a2f35;color:#ffb4ba}
+  .chapbtn.add{opacity:.85}
+  .quizbar .qlen{display:flex;align-items:center;gap:6px;font-size:11px;color:#a09b91}
+  .quizbar .qlen select{background:#262421;border:1px solid #4f4c44;color:#ebeae6;
+    border-radius:6px;font-size:11.5px;padding:3px 6px}
+  .quizstart{gap:10px}
+  .chapbtn.add .n{font-size:13px}
+  .chapbtn{background:transparent;border:0;text-align:left;width:100%;color:#e5e3df;
+    font-size:12.5px;padding:9px 11px;border-radius:8px;cursor:pointer;display:flex;
+    gap:8px;align-items:flex-start;line-height:1.35;margin-bottom:3px}
+  .chapbtn:hover{background:#34322d}
+  .chapbtn.on{background:#3f3d37;color:#f6f5f3}
+  .chapbtn .n{flex:0 0 auto;width:20px;height:20px;border-radius:6px;background:#43403a;
+    color:#dda390;font-size:10.5px;font-weight:700;display:grid;place-items:center}
+  .chapbtn.done .n{background:#1d5c42;color:#a8f0cd}
+  .summary h3{font-size:13px;margin:18px 0 6px;color:#eab6a4;letter-spacing:.2px}
+  .summary h3:first-child{margin-top:0}
+  .summary p{font-size:12.6px;line-height:1.68;color:#d0cdc4;margin:0 0 8px}
+  .keys{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 14px}
+  .detail{margin:0 0 9px;padding-left:17px;font-size:12.2px;line-height:1.62;color:#beb9ac}
+  pre.diagram{margin:9px 0 10px;padding:10px 12px;background:#22201d;border:1px solid #43403a;
+    border-radius:8px;overflow-x:auto;font-family:var(--mono);font-size:11px;line-height:1.35;
+    color:#c8c3b9;white-space:pre;tab-size:2}
+  .detail li{margin-bottom:4px}
+  .key{font-family:var(--mono);font-size:10.5px;padding:3px 7px;border-radius:5px;
+    background:#0f2a22;border:1px solid #1d5540;color:#8fe0bb}
+  /* --- my own questions ------------------------------------------------ */
+  .myqhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
+  .myqhead .btn{margin-left:auto}
+  .myqhead #myQImportBtn{margin-left:0}
+  .myqhead #myQHideBtn{margin-left:6px}
+  /* The rows hide; the toolbar (counts, Add, Import) never does, so a
+     four-hundred-question chapter can be out of the way while you still work. */
+  .myqbody[hidden]{display:none}
+  .myqfilter{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .myqfilter input{flex:1;max-width:340px;background:#262421;border:1px solid #4f4c44;
+    border-radius:7px;color:#ebeae6;padding:7px 10px;font:inherit;font-size:12px}
+  .myqfilter input:focus{outline:none;border-color:#7f7a6e}
+  .myqmore{margin:2px 0 12px}
+  .myqlist{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:8px}
+  .myqlist li{background:#2a2824;border:1px solid #3d3a35;border-radius:9px;padding:10px 12px;
+    display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:start}
+  .myqtext{font-size:13px;line-height:1.5;color:#ebeae6}
+  .myqmeta{grid-column:1;font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:#827d71}
+  .myqacts{grid-column:2;grid-row:1/span 2;display:flex;gap:6px;align-items:center}
+  .myqform{background:#2a2824;border:1px solid #514e46;border-radius:10px;padding:14px;margin-top:8px}
+  .myqform .fld{display:block;margin-bottom:12px;font-size:11px;letter-spacing:.7px;
+    text-transform:uppercase;color:#a09b91}
+  .myqform .fld > span{display:block;margin-bottom:6px}
+  .myqform input[type=text]{width:100%;box-sizing:border-box;margin-top:5px;background:#262421;
+    border:1px solid #4f4c44;border-radius:7px;color:#ebeae6;padding:8px 10px;font:inherit;
+    font-size:13px;letter-spacing:0;text-transform:none}
+  .myqform input[type=text]:focus{outline:none;border-color:#7f7a6e;box-shadow:0 0 0 2px #3d7fb022}
+  .optrow{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .optrow input[type=radio],.optrow input[type=checkbox]{flex:0 0 auto;margin:0;cursor:pointer}
+  .optrow .opttext{margin-top:0!important}
+  .optrow .btn{flex:0 0 auto}
+  .optbar{display:flex;align-items:center;gap:14px;margin-top:2px}
+  .myqmulti{display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.4px;
+    text-transform:none;color:#a09b91;cursor:pointer}
+  .myqbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .myqerr{color:#ff9c9c;font-size:12px;letter-spacing:0;text-transform:none}
+  .myqok{color:#8ce0a8;font-size:12px;letter-spacing:0;text-transform:none;margin-top:8px}
+  .myqfile{font-size:11px;color:#827d71;letter-spacing:0;text-transform:none}
+  .myqfmt{background:#262421;border:1px solid #3d3a35;border-radius:7px;padding:9px 11px;
+    margin:0;font-size:11px;line-height:1.5;color:#c5c1b6;overflow-x:auto;
+    letter-spacing:0;text-transform:none;font-family:ui-monospace,Menlo,monospace}
+  .myqprobs{margin-top:10px;font-size:11px;letter-spacing:0;text-transform:none;color:#c6c1b6}
+  .myqprobs ul{margin:5px 0 0;padding-left:18px}
+  .myqprobs li{margin-bottom:3px;line-height:1.45}
+  #myQImportPanel textarea{width:100%;box-sizing:border-box;margin-top:5px;background:#262421;
+    border:1px solid #4f4c44;border-radius:7px;color:#ebeae6;padding:9px 10px;
+    font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;resize:vertical}
+  #myQImportPanel textarea:focus{outline:none;border-color:#7f7a6e}
+  .qcard{background:#2a2824;border:1px solid #3d3a35;border-radius:10px;padding:14px;margin-bottom:12px}
+  .qcard .qn{font-size:10px;color:#827d71;letter-spacing:1.1px;text-transform:uppercase;
+    margin-bottom:7px;display:flex;justify-content:space-between;gap:8px}
+  .qcard .qt{font-size:13px;line-height:1.55;color:#ebeae6;margin-bottom:11px;font-weight:500}
+  .opt{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border-radius:8px;
+    border:1px solid #403e38;background:#282623;margin-bottom:6px;cursor:pointer;
+    font-size:12.5px;line-height:1.45;color:#cecac1;transition:.13s}
+  .opt:hover{border-color:#605c53;color:#f0efed}
+  .opt input{margin:2px 0 0;accent-color:#c06445}
+  .opt.sel{border-color:#c06445;background:#33312d;color:#f5f4f2}
+  .opt.right{border-color:#2f7a5a;background:#0d211b;color:#a8f0cd}
+  .opt.wrong{border-color:#7a2f35;background:#221114;color:#ffc4c8}
+  .opt .ltr{font-family:var(--mono);font-size:10.5px;color:#827d71;flex:0 0 12px}
+  .quizbar{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .scorebox{background:#0d211b;border:1px solid #1d4d3a;border-radius:10px;padding:14px;
+    margin-bottom:12px;font-size:13px;color:#a8f0cd}
+  .scorebox b{font-size:20px}
+  .why{font-size:11.5px;line-height:1.55;color:#b8b2a4;margin-top:8px;
+    border-left:2px solid #605c53;padding-left:9px}
+  .hidden{display:none !important}
+  .labpick{display:flex;align-items:center;gap:10px;margin-bottom:7px;flex-wrap:wrap}
+  .labpick .labpick-desc{font-family:var(--mono);font-size:10.5px;color:#726d63}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:#423f39;border-radius:9px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+      <rect x="2" y="2" width="28" height="28" rx="7" fill="#33312c" stroke="#c06445" stroke-width="1.5"/>
+      <circle cx="10" cy="10" r="2.6" fill="#dd8a6e"/><circle cx="22" cy="10" r="2.6" fill="#dd8a6e"/>
+      <circle cx="16" cy="22" r="2.6" fill="#3ddc97"/>
+      <path d="M10 10h12M10 10l5 10M22 10l-5 10" stroke="#c06445" stroke-width="1.3"/>
+    </svg>
+    <div>CCNP NetSim<small>ENARSI · FLASK EDITION · <b id="buildStamp">build 2026-11-30c</b></small></div>
+  </div>
+  <nav class="labs" id="chapNav"></nav>
+  <div class="hdr-actions">
+    <button class="btn ghost" id="newTopicBtn" title="Create a topic, then add chapters to it">＋ Topic</button>
+    <button class="btn ghost" id="importBtn" title="Turn a PDF into chapters, quizzes and labs">＋ Import PDF</button>
+    <button class="btn ghost hidden" id="backToChapterBtn" title="Return to the chapter notes">← Chapter</button>
+    <button class="btn ghost hidden" id="resetBtn" title="Reload the lab from scratch">Reset lab</button>
+    <button class="btn primary hidden" id="gradeBtn">Check work</button>
+  </div>
+</header>
+
+<div class="topicbar" id="topicBar"></div>
+
+<main>
+  <!-- Topology across the full width, above the console: the diagram is the
+       thing you look at while typing, so it gets the top band and the room to
+       label every interface. -->
+  <section id="topoPane">
+    <div class="pane-h">
+      <span>Topology</span>
+      <span class="topo-tools">
+        <label class="addrtoggle"><input type="checkbox" id="addrToggle" checked>
+          interface names &amp; IPs</label>
+        <span id="topoLab">—</span>
+      </span>
+    </div>
+    <div id="topoWrap">
+      <svg id="topo" viewBox="0 0 900 300" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="zoomctl">
+        <button class="icon-btn" id="zoomOut" title="Zoom out">−</button>
+        <span id="zoomLabel">100%</span>
+        <button class="icon-btn" id="zoomIn" title="Zoom in">+</button>
+        <button class="icon-btn" id="zoomFit" title="Fit to window">⤢</button>
+      </div>
+    </div>
+    <div id="legend">
+      <span class="lg"><i style="background:#3ddc97"></i>adjacency up</span>
+      <span class="lg"><i style="background:#c0392b"></i>down / broken</span>
+      <span class="lg"><i style="background:#57544c"></i>no session</span>
+      <span class="lg hintline">Click a router to open its console · every cable is labelled with
+        the interface and address at both ends</span>
+    </div>
+    <div id="ifaceList"></div>
+  </section>
+
+  <section id="termPane">
+    <div class="term-bar">
+      <div class="dev-tabs" id="devTabs"></div>
+      <div class="term-tools">
+        <button class="icon-btn" id="clearBtn" title="Clear screen">⌫</button>
+        <button class="icon-btn" id="helpBtn" title="Show available commands">?</button>
+      </div>
+    </div>
+    <div id="term" tabindex="0"></div>
+    <div class="inputline">
+      <span id="promptLabel">…</span>
+      <input id="cmdInput" autocomplete="off" spellcheck="false" autocapitalize="off"
+             placeholder="type a command, ↑ for history, Tab completes">
+    </div>
+    <div class="cmd-hint">Commands run server-side over HTTP · real IOS syntax · conf t, int g0/0, sh ip int br</div>
+  </section>
+
+  <section id="taskPane">
+    <div class="pane-h"><span id="paneTitle">Lab brief</span><span id="labN">—</span></div>
+    <div class="task-body" id="taskBody"></div>
+    <div class="pane-foot" id="paneFoot">
+      <button class="btn" id="hintBtn">Hint</button>
+      <button class="btn ghost" id="solBtn">Solution</button>
+      <span class="score" id="scoreLabel">0/0</span>
+    </div>
+  </section>
+</main>
+<div class="modal" id="importModal" hidden>
+  <div class="modal-card">
+    <div class="modal-h">
+      <b>Import a PDF</b>
+      <button class="icon-btn" id="importClose" title="Close">✕</button>
+    </div>
+    <div class="modal-b">
+      <p class="mlead"><b>Markdown is the best input.</b> Drop a <code>.md</code> file and
+        the app turns it into <b>chapters with notes, a quiz and a lab menu</b> — every
+        heading, sub-heading and diagram preserved exactly as written. A PDF also works,
+        but its structure has to be guessed from fonts and margins, so the result is
+        rougher.</p>
+
+      <input type="file" id="pdfInput"
+             accept=".md,.markdown,.mdown,.txt,text/markdown,application/pdf,.pdf" hidden>
+      <div class="drop" id="dropZone">
+        <div class="drop-ico">⤒</div>
+        <div><b>Drop a .md file here</b> or <span class="linkish">choose a file</span></div>
+        <div class="drop-sub">Markdown (.md) preferred · PDF up to
+          <span id="maxMb">40</span> MB · text-based only</div>
+      </div>
+
+      <div class="pickedrow">
+        <button class="btn ghost tiny" id="importRemove" hidden>✕ Remove this file</button>
+      </div>
+
+      <label class="field"><span>Tab name (optional)</span>
+        <input id="importTitle" placeholder="e.g. CCNA vol 1 — OSPF part" maxlength="40">
+      </label>
+
+      <details class="tips" id="tipBox">
+        <summary>What PDF layout works best?</summary>
+        <ul id="tipList"></ul>
+      </details>
+
+      <div id="importStatus" class="istatus" hidden></div>
+      <div id="importResult" class="iresult" hidden></div>
+    </div>
+    <div class="modal-f">
+      <button class="btn ghost" id="importCancel">Cancel</button>
+      <button class="btn primary" id="importGo" disabled>Build chapters</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="editorModal" hidden>
+  <div class="modal-card ed-card">
+    <div class="modal-h">
+      <b id="edTitle">New chapter</b>
+      <button class="icon-btn" id="edClose" title="Close">✕</button>
+    </div>
+    <div class="modal-b">
+      <p class="ed-hint">
+        Write in <b>Markdown</b>. Each <code>##</code> heading becomes a section card;
+        <code>###</code> nests underneath it. Blank lines separate paragraphs, <code>-</code>
+        makes a bullet, and anything in a <code>```</code> fence is kept as a diagram.
+        The quiz and the lab menu are drafted from what you write.
+      </p>
+      <div class="ed-row">
+        <label class="field"><span>Topic</span>
+          <select id="edTopic"></select>
+        </label>
+        <label class="field"><span>Chapter title</span>
+          <input id="edName" maxlength="120" placeholder="e.g. BGP route selection">
+        </label>
+      </div>
+      <label class="field"><span>Chapter text</span>
+        <textarea id="edBody" spellcheck="true"
+          placeholder="## eBGP basics&#10;&#10;eBGP runs between autonomous systems and prepends the AS number.&#10;&#10;- TTL of 1 by default&#10;- Peers must be directly connected"></textarea>
+      </label>
+      <div class="ed-count" id="edCount">0 words</div>
+      <div id="edMsg"></div>
+    </div>
+    <div class="modal-f">
+      <button class="btn ghost" id="edCancel">Cancel</button>
+      <button class="btn primary" id="edSave">Save chapter</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="topicModal" hidden>
+  <div class="modal-card" style="width:min(460px,100%)">
+    <div class="modal-h">
+      <b id="tpTitle">New topic</b>
+      <button class="icon-btn" id="tpClose" title="Close">✕</button>
+    </div>
+    <div class="modal-b">
+      <p class="ed-hint">A topic groups chapters — one tab across the top. You can add
+        chapters to it next, and rename or delete it at any time.</p>
+      <label class="field"><span>Topic name</span>
+        <input id="tpName" maxlength="60" placeholder="e.g. ENARSI vol 2 — BGP">
+      </label>
+      <div id="tpMsg"></div>
+    </div>
+    <div class="modal-f">
+      <button class="btn ghost" id="tpCancel">Cancel</button>
+      <button class="btn primary" id="tpSave">Create topic</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const S = {
+  labs: [], lab: null, devices: [], links: [], checks: [],
+  chapters: [], topics: [], chapter: null, topic: 'OSPF', quizLen: 10,
+  active: null, prompt: '', mode: 'user',
+  history: [], histIdx: 0, showHint: false, showSol: false,
+  solved: JSON.parse(localStorage.getItem('ccnp-flask-solved') || '{}'),
+  busy: false,
+  mode: 'lab',
+  topic: 'OSPF',
+  chapters: [], chapter: null, quiz: [], quizAnswers: {}, quizResult: null,
+  labTemplate: null,
+  studyMode: localStorage.getItem('ccnp-study-mode') || 'brief',
+  deepDone: JSON.parse(localStorage.getItem('ccnp-deep-done') || '{}'),
+  deepOpen: {},
+  showAddr: localStorage.getItem('ccnp-show-addr') !== '0',
+  quizProgress: JSON.parse(localStorage.getItem('ccnp-quiz-progress') || '{}')
+};
+
+/* ------------------------------------------------------------------ api */
+async function api(path, body, method) {
+  // A body and a verb are independent: DELETE/PATCH/POST all carry JSON when
+  // one is supplied. (Sending a verb used to silently drop the body.)
+  let opt;
+  if (body !== undefined && body !== null) {
+    opt = { method: method || 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify(body) };
+  } else {
+    opt = { method: method || 'GET', headers: { 'Accept': 'application/json' } };
+  }
+  const res = await fetch(path, opt);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `${path} → ${res.status}`);
+  return data;
+}
+
+function toast(msg) {
+  const el = $('#toast');
+  if (!el) return;
+  el.className = 'toast show';
+  el.textContent = msg;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+/* --------------------------------------------------------------- terminal */
+const term = () => $('#term');
+function write(text, cls) {
+  if (text === undefined || text === null) return;
+  const span = document.createElement('span');
+  if (cls) span.className = cls;
+  span.textContent = String(text).endsWith('\n') ? text : text + '\n';
+  term().appendChild(span);
+  term().scrollTop = term().scrollHeight;
+}
+function writeHTML(html) {
+  const d = document.createElement('div');
+  d.innerHTML = html;
+  term().appendChild(d);
+  term().scrollTop = term().scrollHeight;
+}
+function clearTerm() { term().innerHTML = ''; }
+function focusInput() { const i = $('#cmdInput'); if (i) i.focus(); }
+function promptClass(mode) {
+  return mode === 'user' ? 'prompt-user' : mode === 'privileged' ? 'prompt-priv' : 'prompt-cfg';
+}
+function setPrompt(p, mode) {
+  S.prompt = p; S.mode = mode;
+  $('#promptLabel').textContent = p;
+  $('#promptLabel').className = promptClass(mode);
+}
+
+/* -------------------------------------------------------------------- boot */
+async function loadChapters(keepTopic) {
+  const chapData = await api('/api/chapters');
+  S.chapters = chapData.chapters;
+  // A topic with no chapters yet does not appear in the chapter list, but it is
+  // still a real place to add a chapter to — so keep the topic list separately.
+  try {
+    const t = await api('/api/topics');
+    S.topics = (t.topics || []).filter(x => !x.builtin).map(x => x.name);
+  } catch (e) { /* fall back to topics derived from chapters */ }
+  const tabs = [...new Set(S.chapters.map(c => c.tab || 'OSPF'))];
+  if (!keepTopic || !tabs.includes(S.topic)) S.topic = S.chapters[0]?.tab || 'OSPF';
+  return S.chapters;
+}
+
+async function boot() {
+  await loadChapters(false);
+  wire();
+  setMode('learn');           // open on a chapter, not on a lab
+}
+
+function applyLabPayload(data) {
+  S.lab = data.lab;
+  S.devices = data.devices;
+  S.links = data.links;
+  S.checks = data.checks;
+  S.active = data.active;
+  S.showHint = false; S.showSol = false;
+  S.history = []; S.histIdx = 0;
+  clearTerm();
+  data.banner.forEach(l => write(l, 'boot'));
+  setPrompt(data.prompt, data.mode);
+  renderTabs(); renderTopo(); renderTasks();
+  $('#topoLab').textContent = S.lab.id;
+  $('#labN').textContent = S.chapter ? S.chapter.title : 'LAB';
+  focusInput();
+}
+
+function renderTabs() {
+  const tabs = $('#devTabs');
+  tabs.innerHTML = '';
+  S.devices.forEach(d => {
+    const t = document.createElement('button');
+    t.className = 'dev-tab' + (d.hostname === S.active ? ' active' : '');
+    const up = d.interfaces.some(i => i.up && i.ip);
+    t.innerHTML = `<span class="status-led${up ? ' up' : ''}"></span>${esc(d.hostname)}`;
+    t.onclick = () => switchDevice(d.hostname);
+    tabs.appendChild(t);
+  });
+}
+
+async function switchDevice(host) {
+  if (host === S.active || S.busy) return;
+  S.busy = true;
+  try {
+    const data = await api('/api/switch', { host });
+    S.active = host;
+    clearTerm();
+    data.banner.forEach(l => write(l, 'boot'));
+    setPrompt(data.prompt, data.mode);
+    renderTabs(); renderTopo(); renderIfaces(host); renderPromptOnly();
+    focusInput();
+  } finally { S.busy = false; }
+}
+
+/* ---------------------------------------------------------------- topology */
+function shortProto(p) {
+  return p.replace(/OSPF /g, 'O').replace(/EIGRP /g, 'E').replace(/BGP /g, 'B');
+}
+
+function shortIntf(n) {
+  return (n || '').replace('GigabitEthernet', 'Gi').replace('Loopback', 'Lo')
+                  .replace('FastEthernet', 'Fa').replace('Ethernet', 'Eth');
+}
+
+/* Place a label beside one end of a link, offset back along the cable so it
+   never sits under the router box. `away` pushes it clear of the line. */
+const NODE_R = 16;                                    // router circle radius
+
+/* Which side of each cable a caption goes on.
+ *
+ * Deciding per link is not enough: in a diamond, two links leave the same router
+ * heading the same way, and their captions land on top of each other. So the
+ * side is decided per ROUTER — a router with two or more cables alternates its
+ * captions between the two sides, ordered by where the cables point. */
+function labelSides(links, pos) {
+  const perHost = {};
+  links.forEach(l => {
+    const a = pos[l.a], b = pos[l.b];
+    if (!a || !b) return;
+    (perHost[l.a] = perHost[l.a] || []).push(
+      { key: l.a + '|' + l.b, dx: b.x - a.x, dy: b.y - a.y, host: l.a, side: 'a' });
+    (perHost[l.b] = perHost[l.b] || []).push(
+      { key: l.b + '|' + l.a, dx: a.x - b.x, dy: a.y - b.y, host: l.b, side: 'b' });
+  });
+  const sides = {};
+  Object.values(perHost).forEach(list => {
+    // one cable: below the line. several: alternate starting from the cable that
+    // points most steeply upward, so stacked links get opposite sides.
+    const sorted = list.slice().sort((p, q) => p.dy - q.dy);
+    sorted.forEach((c, i) => { sides[c.key] = (i % 2 === 1) ? -1 : 1; });
+  });
+  return sides;
+}
+
+/* Where one end's caption goes: just past its own circle, pushed off the cable
+   by the side `labelSides` chose, with the interface name above the address. */
+function linkLabel(x1, y1, x2, y2, side, dir /* +1 or -1 */) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len, uy = dy / len;
+  const sx = side === 'a' ? 1 : -1;                   // outward, away from the peer
+  const cx = side === 'a' ? x1 : x2;
+  const cy = side === 'a' ? y1 : y2;
+  const px = -uy * sx * dir, py = ux * sx * dir;      // unit normal, side-flipped
+  const bx = cx + ux * sx * (NODE_R + 9);             // clear of the circle
+  const by = cy + uy * sx * (NODE_R + 9);
+  return {
+    x: bx + px * 7, y: by + py * 7,
+    intfY: by + py * 8, ipY: by + py * 19,            // stacked away from the cable
+    anchor: (ux * sx) >= 0 ? 'start' : 'end',
+  };
+}
+
+/* Zoom / pan state for the topology canvas. Kept in one place so a re-render
+   (which replaces svg.innerHTML) restores the same view. */
+const ZOOM = { k: 1, x: 0, y: 0 };
+
+function applyZoom() {
+  const svg = $('#topo');
+  if (!svg) return;
+  const layer = svg.querySelector('#topoLayer');
+  if (layer) {
+    const t = `translate(${ZOOM.x} ${ZOOM.y}) scale(${ZOOM.k})`;
+    layer.setAttribute('transform', t);
+  }
+  const lbl = $('#zoomLabel');
+  if (lbl) lbl.textContent = Math.round(ZOOM.k * 100) + '%';
+}
+
+function zoomBy(factor, cx, cy) {
+  const next = Math.min(4, Math.max(0.6, ZOOM.k * factor));
+  if (next === ZOOM.k) return;
+  // zoom about the pointer so the part you are looking at stays put
+  const px = cx == null ? 450 : cx;
+  const py = cy == null ? 150 : cy;
+  ZOOM.x = px - (px - ZOOM.x) * (next / ZOOM.k);
+  ZOOM.y = py - (py - ZOOM.y) * (next / ZOOM.k);
+  ZOOM.k = next;
+  applyZoom();
+}
+
+function zoomFit() {
+  ZOOM.k = 1; ZOOM.x = 0; ZOOM.y = 0;
+  applyZoom();
+}
+
+function renderTopo() {
+  const svg = $('#topo');
+  if (!svg) return;
+  const showAddr = S.showAddr !== false;              // toggleable in the pane header
+  const W = 900, H = 300;
+
+  /* Labs store router positions on a 700x420 grid; stretch them onto the wider,
+     shorter canvas so the diagram fills the band it now owns. */
+  const sx = x => 80 + (x / 700) * (W - 160);
+  // leave room above the top row for the name + protocol line (34px), and below
+  // the bottom row for a caption, while still using the full height
+  const sy = y => 78 + (y / 420) * (H - 150);
+  const pos = {};
+  S.devices.forEach(d => { pos[d.hostname] = { x: sx(d.x), y: sy(d.y) }; });
+
+  let html = '<defs><filter id="glow"><feGaussianBlur stdDeviation="2.6" result="b"/>' +
+             '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+
+  const sides = labelSides(S.links, pos);
+
+  /* The protocol line under a circle is the first thing to go when space is
+     tight: test the spot it would occupy against every circle and every caption
+     already placed, and only draw it where it fits. The device tabs above the
+     console already say which protocol each router runs. */
+  const drawn = [];                                  // boxes already placed
+  const free = (b) => drawn.every(o =>
+    b.x1 <= o.x0 || o.x1 <= b.x0 || b.y1 <= o.y0 || o.y1 <= b.y0);
+  const circleFree = (b) => S.devices.every(d => {
+    const p = pos[d.hostname];
+    const nx = Math.max(b.x0, Math.min(p.x, b.x1));
+    const ny = Math.max(b.y0, Math.min(p.y, b.y1));
+    return (nx - p.x) ** 2 + (ny - p.y) ** 2 >= (NODE_R - 1) ** 2;
+  });
+  const textBox = (text, x, y, anchor, size) => {
+    const w = String(text).length * size * 0.56;
+    return {
+      x0: anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x,
+      x1: anchor === 'middle' ? x + w / 2 : anchor === 'end' ? x : x + w,
+      y0: y - size, y1: y + 2,
+    };
+  };
+
+  S.links.forEach(l => {
+    const a = pos[l.a], b = pos[l.b];
+    if (!a || !b) return;
+    const cls = l.state === 'up' ? 'link up pulse' : l.state === 'down' ? 'link broken' : 'link';
+    html += `<line class="${cls}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
+
+    if (!showAddr) return;
+    [['a', a], ['b', b]].forEach(([side, p0]) => {
+      const dir = sides[side === 'a' ? l.a + '|' + l.b : l.b + '|' + l.a] || 1;
+      const p = linkLabel(a.x, a.y, b.x, b.y, side, dir);
+      const intf = side === 'a' ? l.a_intf : l.b_intf;
+      const ip = side === 'a' ? l.a_ip : l.b_ip;
+      if (!intf && !ip) return;
+      const tIntf = shortIntf(intf), tIp = ip || 'no ip';
+      drawn.push(textBox(tIntf, p.x, p.intfY, p.anchor, 8),
+                 textBox(tIp, p.x, p.ipY, p.anchor, 8.5));
+      html += `<text class="lnk-intf" x="${p.x}" y="${p.intfY}" text-anchor="${p.anchor}">`
+            + `${esc(tIntf)}</text>`;
+      html += `<text class="lnk-ip" x="${p.x}" y="${p.ipY}" text-anchor="${p.anchor}">`
+            + `${esc(tIp)}</text>`;
+    });
+    if (l.net) {
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      drawn.push(textBox(l.net, mx, my + 40, 'middle', 8));
+      html += `<text class="lnk-net" x="${esc(mx)}" y="${esc(my + 40)}" text-anchor="middle">`
+            + `${esc(l.net)}</text>`;
+    }
+  });
+
+  /* Small circles with the hostname underneath: the interface labels need the
+     space the old 92x48 boxes were taking. */
+  S.devices.forEach(d => {
+    const p = pos[d.hostname];
+    const sel = d.hostname === S.active;
+    const proto = d.protocols.length ? d.protocols.join(' · ')
+                : (d.role === 'switch' ? 'L2 switch' : 'no routing');
+    html += `<g class="node${sel ? ' sel' : ''}" data-h="${esc(d.hostname)}" style="cursor:pointer">
+      <circle class="body" cx="${p.x}" cy="${p.y}" r="${NODE_R}"/>
+      <circle cx="${p.x}" cy="${p.y}" r="2.6" fill="${d.role === 'switch' ? '#ffcc66' : '#dd8a6e'}"/>
+      <text class="hname" x="${p.x}" y="${p.y + 4}" text-anchor="middle">${esc(d.hostname)}</text>
+      ${(() => {
+        if (d.role === 'switch') return '';
+        const label = shortProto(proto);
+        const by = p.y + NODE_R + 26;
+        const box = textBox(label, p.x, by, 'middle', 8);
+        if (!free(box) || !circleFree(box)) return '';   // no room: drop it
+        drawn.push(box);
+        return `<text class="sub" x="${p.x}" y="${by}" text-anchor="middle">${esc(label)}</text>`;
+      })()}
+    </g>`;
+  });
+  svg.innerHTML = `<g id="topoLayer">${html}</g>`;
+  svg.querySelectorAll('.node').forEach(g => { g.onclick = () => switchDevice(g.dataset.h); });
+  applyZoom();
+  renderIfaces(S.active);
+}
+
+function renderIfaces(host) {
+  const dev = S.devices.find(d => d.hostname === host);
+  if (!dev) return;
+  const rows = dev.interfaces.map(i => {
+    const name = i.name.replace('GigabitEthernet', 'Gi').replace('Loopback', 'Lo');
+    const ip = i.ip ? `${i.ip}/${i.pref}` : 'unassigned';
+    return `${name.padEnd(9)} ${ip.padEnd(18)} ${i.up ? '' : '(shut)'}`;
+  });
+  $('#ifaceList').innerHTML = `<b style="color:#c7c3b8">${esc(dev.hostname)}</b><br>` +
+    rows.map(esc).join('<br>');
+}
+
+/* ------------------------------------------------------------------- tasks */
+function renderTasks() {
+  if (!S.lab) return;
+  const done = S.checks.filter(c => c.pass).length;
+  const pct = S.checks.length ? Math.round(done / S.checks.length * 100) : 0;
+  if (done === S.checks.length && S.checks.length) {
+    if (!S.solved[S.lab.id]) {
+      S.solved[S.lab.id] = true;
+      localStorage.setItem('ccnp-flask-solved', JSON.stringify(S.solved));
+      renderChapNav();   // refresh the per-chapter lab ticks
+    }
+  }
+  $('#scoreLabel').textContent = `${done}/${S.checks.length}`;
+  $('#taskBody').innerHTML = `
+    <h3 class="lab-title">${esc(S.lab.title)}</h3>
+    <div class="lab-meta">
+      <span class="chip diff">${esc(S.lab.difficulty)}</span>
+      <span class="chip">${esc(S.lab.blueprint)}</span>
+      <span class="chip">~${S.lab.minutes} min</span>
+    </div>
+    <p class="brief">${esc(S.lab.brief)}</p>
+    <h4 class="sec">Your tasks</h4>
+    <ol class="tasks">${S.lab.tasks.map(t => `<li>${esc(t)}</li>`).join('')}</ol>
+    <h4 class="sec">Pass conditions — ${done}/${S.checks.length}</h4>
+    <div class="progress"><i style="width:${pct}%"></i></div>
+    <div class="checks">
+      ${S.checks.map(c => `<div class="check${c.pass ? ' pass' : ''}">
+        <span class="mark">${c.pass ? '✓' : ''}</span><span>${esc(c.desc)}</span>
+      </div>`).join('')}
+    </div>
+    <div class="hintbox${S.showHint ? ' show' : ''}"><b>Hint.</b> ${esc(S.lab.hint)}</div>
+    <div class="sol${S.showSol ? ' show' : ''}">${esc(S.lab.solution.join('\n'))}</div>`;
+  $('#hintBtn').textContent = S.showHint ? 'Hide hint' : 'Hint';
+  $('#solBtn').textContent = S.showSol ? 'Hide solution' : 'Solution';
+}
+
+function renderPromptOnly() { setPrompt(S.prompt, S.mode); }
+
+/* -------------------------------------------------------------- curriculum */
+function renderTopicBar() {
+  const bar = $('#topicBar');
+  const topics = [...new Set([...S.chapters.map(c => c.tab || 'OSPF'),
+                              ...(S.topics || [])])];
+  bar.innerHTML = '<span class="tlabel">Topic</span>' + topics.map(t => {
+    const removable = (S.topics || []).includes(t) ||
+      S.chapters.some(c => (c.tab || 'OSPF') === t && c.imported);
+    return `<span class="topicwrap">
+      <button class="topic${t === S.topic ? ' on' : ''}" data-topic="${esc(t)}"
+        title="${removable ? 'Double-click to rename this topic' : 'Built-in topic'}"
+        ${removable ? 'data-renamable="1"' : ''}>${esc(t)}</button>
+      ${removable ? `<button class="topicdel" data-del="${esc(t)}"
+        title="Delete this topic and everything in it">✕</button>` : ''}
+    </span>`;
+  }).join('') + `<button class="topicadd" id="topicAddInline"
+      title="Create a topic, then add chapters to it">＋ New topic</button>`;
+  bar.classList.toggle('show', S.mode === 'learn');
+  bar.querySelectorAll('.topic').forEach(b => {
+    b.onclick = () => { S.topic = b.dataset.topic; renderTopicBar(); renderChapNav();
+                        const first = S.chapters.find(c => (c.tab||'OSPF') === S.topic);
+                        if (first) openChapter(first.id); };
+  });
+  const addBtn = $('#topicAddInline');
+  if (addBtn) addBtn.onclick = () => tpOpen();
+  bar.querySelectorAll('.topic[data-renamable]').forEach(b => {
+    b.ondblclick = async e => {
+      e.stopPropagation();
+      const old = b.dataset.topic;
+      const name = prompt(`Rename the topic “${old}” to:`, old);
+      if (!name || name.trim() === old) return;
+      try {
+        await api('/api/topic/' + encodeURIComponent(old), { name: name.trim() }, 'PATCH');
+        if (S.topic === old) S.topic = name.trim();
+        await loadChapters(true);
+        renderTopicBar(); renderChapNav();
+        toast(`Renamed to “${name.trim()}”.`);
+      } catch (err) { toast('Could not rename: ' + err.message); }
+    };
+  });
+  bar.querySelectorAll('.topicdel').forEach(b => {
+    b.onclick = async e => {
+      e.stopPropagation();
+      const name = b.dataset.del;
+      const n = S.chapters.filter(c => (c.tab || 'OSPF') === name).length;
+      if (!confirm(`Delete the topic “${name}”?\n\nThis removes ${n} chapter`
+                   + `${n === 1 ? '' : 's'} with all their notes, quizzes and labs. `
+                   + `The built-in OSPF chapters are unaffected.`)) return;
+      try {
+        await api('/api/topic/' + encodeURIComponent(name), undefined, 'DELETE');
+      } catch (err) {
+        toast('Could not delete that topic: ' + err.message);
+        return;
+      }
+      await loadChapters(false);
+      if (S.topic === name) S.topic = S.chapters[0]?.tab || 'OSPF';
+      renderTopicBar();
+      renderChapNav();
+      const first = chaptersInTopic()[0] || S.chapters[0];
+      if (first) openChapter(first.id);
+      toast(`Deleted “${name}”.`);
+    };
+  });
+}
+
+function chaptersInTopic() {
+  return S.chapters.filter(c => (c.tab || 'OSPF') === S.topic);
+}
+
+function renderChapNav() {
+  const nav = $('#chapNav');
+  nav.innerHTML = '';
+  chaptersInTopic().forEach(c => {
+    const done = S.quizProgress[c.id] && S.quizProgress[c.id].best >= 80;
+    const b = document.createElement('button');
+    b.className = 'chapbtn' + (S.chapter && S.chapter.id === c.id ? ' on' : '') + (done ? ' done' : '');
+    b.innerHTML = `<span class="n">${c.number}</span><span>${esc(c.title)}</span>` +
+      (c.imported ? `<span class="chapdel" data-chdel="${esc(c.id)}"
+        data-name="${esc(c.title)}" title="Delete this chapter">✕</span>` : '');
+    b.onclick = e => {
+      if (e.target.dataset.chdel) { deleteChapterFor(e.target); return; }
+      openChapter(c.id);
+    };
+    b.oncontextmenu = e => {                 // right-click edits your own chapters
+      if (!c.imported) return;
+      e.preventDefault();
+      edOpen(c.id);
+    };
+    nav.appendChild(b);
+  });
+  // adding a chapter only makes sense inside a topic you own
+  // You can add a chapter to a topic you own, even while it is still empty;
+  // the built-in OSPF topic is read-only.
+  const writable = (S.topics || []).includes(S.topic) ||
+                   chaptersInTopic().some(c => c.imported);
+  if (writable) {
+    const add = document.createElement('button');
+    add.className = 'chapbtn add';
+    add.id = 'chapAddBtn';
+    add.innerHTML = '<span class="n">＋</span><span>Add chapter</span>';
+    add.onclick = () => edOpen(null, S.topic);
+    nav.appendChild(add);
+  }
+}
+
+async function deleteChapterFor(el) {
+  const cid = el.dataset.chdel, name = el.dataset.name, keep = S.topic;
+  if (!confirm(`Delete the chapter “${name}”?\n\nIts notes, quiz and lab menu go with it. ` +
+               `The rest of the topic is untouched.`)) return;
+  try {
+    await api('/api/chapter/' + cid, undefined, 'DELETE');
+  } catch (err) { toast('Could not delete that chapter: ' + err.message); return; }
+  await loadChapters(true);
+  // loadChapters falls back to the first chapter when the current topic is
+  // unknown, so restore the topic we were working in — it may now be empty.
+  S.topic = keep;
+  renderTopicBar();
+  renderChapNav();
+  const next = chaptersInTopic()[0];
+  if (next) await openChapter(next.id);
+  else {
+    S.chapter = null;
+    $('#paneTitle').textContent = 'Topic';
+    $('#taskBody').innerHTML =
+      `<h3 class="lab-title">${esc(keep)}</h3>
+       <p class="brief">This topic has no chapters yet. Use <b>＋ Add chapter</b> in the
+       chapter bar above — or the <b>Add chapter</b> button — to write the first one.</p>`;
+  }
+  toast(`Deleted “${name}”.`);
+}
+
+/* Two views: a chapter (notes + quiz + lab menu) and an active lab. There is no
+   top-level Labs tab any more — every lab is launched from its chapter. */
+function setMode(m) {
+  S.mode = m;
+  // NOTE: never hide #taskPane — #taskBody lives inside it and is where the
+  // chapter summary and quiz render. Only the lab-only panes get hidden.
+  $('#topoPane').classList.toggle('hidden', m !== 'lab');
+  $('#termPane').classList.toggle('hidden', m !== 'lab');
+  // Hint / Solution / score belong to the lab brief — they must not sit under a
+  // chapter, where clicking them would overwrite the quiz with lab content.
+  $('#paneFoot').classList.toggle('hidden', m !== 'lab');
+  const main = document.querySelector('main');
+  main.classList.toggle('single', m !== 'lab');
+  main.classList.toggle('lab', m === 'lab');
+  const gb = $('#gradeBtn');
+  if (gb) {
+    gb.textContent = 'Check work';
+    gb.classList.toggle('hidden', m !== 'lab');
+  }
+  const rb = $('#resetBtn');
+  if (rb) rb.classList.toggle('hidden', m !== 'lab');
+  const bl = $('#backToChapterBtn');
+  if (bl) bl.classList.toggle('hidden', m !== 'lab');
+  renderTopicBar();
+  if (m === 'learn') {
+    renderChapNav();
+    // pickChapter() is the *low level* opener: it does not call setMode, so
+    // setMode('learn') -> openChapter -> setMode('learn') cannot recurse.
+    if (S.chapter) renderChapterPane();
+    else {
+      const first = chaptersInTopic()[0] || S.chapters[0];
+      if (first) pickChapter(first.id);
+    }
+  } else {
+    renderTasks();
+  }
+}
+
+/* Fetch a chapter and show it. Assumes chapter mode is already being entered. */
+async function pickChapter(cid) {
+  const ch = await api('/api/chapter/' + cid);
+  S.chapter = ch;
+  S.topic = ch.tab || 'OSPF';
+  S.quiz = []; S.quizAnswers = {}; S.quizResult = null;
+  renderChapNav();
+  renderChapterPane();
+}
+
+/* User-facing: clicking a chapter always leaves lab view. */
+async function openChapter(cid) {
+  if (S.mode !== 'learn') setMode('learn');
+  await pickChapter(cid);
+}
+
+/* Count every heading at every depth — shown on the deep-dive button. */
+function countHeadings(nodes) {
+  return (nodes || []).reduce((n, x) => n + 1 + countHeadings(x.deep), 0);
+}
+
+/* BRIEF card: one per top-level heading, plus a shortcut into the deep dive. */
+/* Verbatim blocks (ASCII topology diagrams, tables, config output). Rendered
+   in a <pre> so alignment survives; the container scrolls instead of wrapping. */
+function renderBlocks(node) {
+  const blocks = node.blocks || [];
+  if (!blocks.length) return '';
+  return blocks.map(b => `<pre class="diagram">${esc(b)}</pre>`).join('');
+}
+
+function renderBrief(sec, i) {
+  const n = countHeadings(sec.deep);
+  return `
+    <div class="bd-card">
+      <h3>${esc(sec.heading)}</h3>
+      <p>${esc(sec.body)}</p>
+      ${renderBlocks(sec)}
+      ${(sec.detail && sec.detail.length) ? `<ul class="detail">${
+          sec.detail.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
+      <div class="keys">${(sec.keys || []).map(k => `<span class="key">${esc(k)}</span>`).join('')}</div>
+      ${n ? `<button class="btn ghost dive" data-dive="${i}">
+        Dive deeper — ${n} sub-heading${n === 1 ? '' : 's'} →</button>` : ''}
+    </div>`;
+}
+
+/* DEEP node: collapsible, recursively nested, every heading in the book. */
+function renderDeep(node, path, depth) {
+  const kids = node.deep || [];
+  const done = !!S.deepDone[nodeKey(path, node.heading)];
+  // A leaf has no children to hide, so it opens by default: its explanation is
+  // visible the moment you reach it rather than sitting behind a click.
+  const open = !kids.length || !!S.deepOpen[nodeKey(path, node.heading)];
+  return `
+    <div class="dnode d${depth}${done ? ' done' : ''}${open ? ' open' : ''}" data-heading="${esc(node.heading)}" data-path="${esc(path)}">
+      <div class="dhead" role="button" tabindex="0" aria-expanded="${open}">
+        <span class="dtoggle">${open ? '▾' : '▸'}</span>
+        <span class="dh">${esc(node.heading)}</span>
+        ${depth > 1 ? `<span class="dtag">H${depth}</span>` : ''}
+        <button class="dmark${done ? ' on' : ''}" title="Mark this heading as covered">✓</button>
+      </div>
+      <div class="dbody">
+        <p>${esc(node.body)}</p>
+        ${renderBlocks(node)}
+        ${(node.detail && node.detail.length) ? `<ul class="detail">${
+            node.detail.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
+        ${(node.keys && node.keys.length) ? `<div class="keys">${
+            node.keys.map(k => `<span class="key">${esc(k)}</span>`).join('')}</div>` : ''}
+        ${kids.map((k, j) => renderDeep(k, path + '-' + j, depth + 1)).join('')}
+      </div>
+    </div>`;
+}
+
+function nodeKey(path, heading) { return path + '|' + heading; }
+
+/* The path scheme must match renderDeep() exactly or marks and the counter
+   disagree about which heading is which. Both sides use this helper. */
+function rootPath(chapterId, i) { return chapterId + '-' + i; }
+
+function updateDeepProgress() {
+  const el = document.getElementById('deepProgress');
+  if (!el || !S.chapter) return;
+  const all = [];
+  const collect = (nodes, path) => nodes.forEach((n, i) => {
+    all.push(nodeKey(path + '-' + i, n.heading));
+    if (n.deep) collect(n.deep, path + '-' + i);
+  });
+  S.chapter.summary.forEach((n, i) => {
+    const p = rootPath(S.chapter.id, i);
+    all.push(nodeKey(p, n.heading));
+    if (n.deep) collect(n.deep, p);
+  });
+  const done = all.filter(k => S.deepDone[k]).length;
+  el.textContent = `${done} / ${all.length} headings covered`;
+  el.className = 'chip' + (done === all.length ? ' diff' : '');
+}
+
+function wireStudyLayer() {
+  const mb = document.getElementById('modeBriefBtn');
+  const md = document.getElementById('modeDeepBtn');
+  if (mb) mb.onclick = () => setStudyMode('brief');
+  if (md) md.onclick = () => setStudyMode('deep');
+
+  document.querySelectorAll('[data-dive]').forEach(b => {
+    b.onclick = () => {
+      setStudyMode('deep');
+      const idx = b.dataset.dive;
+      const path = rootPath(S.chapter.id, idx);
+      const first = document.querySelector(`#deepLayer .dnode.d1[data-path="${path}"]`);
+      if (first) {
+        first.classList.add('open');
+        const t = first.querySelector('.dtoggle');
+        if (t) t.textContent = '▾';
+        if (typeof first.scrollIntoView === 'function') {
+          first.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        }
+      }
+    };
+  });
+
+  document.querySelectorAll('#deepLayer .dnode').forEach(n => {
+    const head = n.querySelector('.dhead');
+    const toggle = () => {
+      // Every node has content — a leaf sub-heading included — so every node
+      // must open. Returning early for leaves made them look empty.
+      n.classList.toggle('open');
+      const nowOpen = n.classList.contains('open');
+      const t = n.querySelector('.dtoggle');
+      if (t) t.textContent = nowOpen ? '▾' : '▸';
+      n.querySelector('.dhead').setAttribute('aria-expanded', String(nowOpen));
+      const k = nodeKey(n.dataset.path, n.dataset.heading);
+      if (nowOpen) S.deepOpen[k] = true; else delete S.deepOpen[k];
+    };
+    head.onclick = ev => { if (ev.target.classList.contains('dmark')) return; toggle(); };
+    head.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); } };
+    const mark = n.querySelector('.dmark');
+    if (mark) mark.onclick = ev => {
+      ev.stopPropagation();
+      const k = nodeKey(n.dataset.path, n.dataset.heading);
+      if (S.deepDone[k]) delete S.deepDone[k]; else S.deepDone[k] = true;
+      n.classList.toggle('done', !!S.deepDone[k]);
+      mark.classList.toggle('on', !!S.deepDone[k]);
+      localStorage.setItem('ccnp-deep-done', JSON.stringify(S.deepDone));
+      updateDeepProgress();
+    };
+  });
+
+  const ea = document.getElementById('expandAllBtn');
+  if (ea) ea.onclick = () => document.querySelectorAll('#deepLayer .dnode').forEach(n => {
+    n.classList.add('open');
+    const t = n.querySelector('.dtoggle'); if (t) t.textContent = '▾';
+    S.deepOpen[nodeKey(n.dataset.path, n.dataset.heading)] = true;
+  });
+  const ca = document.getElementById('collapseAllBtn');
+  if (ca) ca.onclick = () => document.querySelectorAll('#deepLayer .dnode').forEach(n => {
+    n.classList.remove('open');
+    const t = n.querySelector('.dtoggle'); if (t) t.textContent = '▸';
+    delete S.deepOpen[nodeKey(n.dataset.path, n.dataset.heading)];
+  });
+  updateDeepProgress();
+}
+
+function setStudyMode(mode) {
+  S.studyMode = mode;
+  localStorage.setItem('ccnp-study-mode', mode);
+  const b = document.getElementById('briefLayer');
+  const d = document.getElementById('deepLayer');
+  if (b) b.classList.toggle('hidden', mode !== 'brief');
+  if (d) d.classList.toggle('hidden', mode !== 'deep');
+  const mb = document.getElementById('modeBriefBtn');
+  const md = document.getElementById('modeDeepBtn');
+  if (mb) mb.classList.toggle('on', mode === 'brief');
+  if (md) md.classList.toggle('on', mode === 'deep');
+  if (mode === 'deep') updateDeepProgress();
+}
+
+function renderChapterPane() {
+  const ch = S.chapter;
+  if (!ch) return;
+  const allLabs = ch.labs || [];
+  const fixedLabs = allLabs.filter(l => l.fixed);
+  const genLabs = allLabs.filter(l => !l.fixed);
+  const nFixed = fixedLabs.length, nGen = genLabs.length;
+  const nHeadings = countHeadings(ch.summary);
+  $('#paneTitle').textContent = 'Chapter ' + ch.number;
+  $('#labN').textContent = ch.part;
+  const prog = S.quizProgress[ch.id];
+  $('#taskBody').innerHTML = `
+    <h3 class="lab-title">Chapter ${ch.number} — ${esc(ch.title)}</h3>
+    <div class="lab-meta">
+      <span class="chip">${esc(ch.source)}</span>
+      ${prog ? `<span class="chip diff">best quiz ${prog.best}%</span>` : ''}
+      ${S.chapters.find(c => c.id === ch.id && c.imported) ? `
+        <button class="btn ghost tiny" id="paneEditBtn" title="Edit this chapter">✎ Edit</button>
+        <button class="btn ghost tiny" id="paneDelBtn" title="Delete this chapter">✕ Delete</button>` : ''}
+    </div>
+
+    <h4 class="sec">What the exam asks for</h4>
+    <ol class="tasks">${ch.exam_topics.map(t => `<li>${esc(t)}</li>`).join('')}</ol>
+
+    <h4 class="sec">Brief</h4>
+    <p class="brief">The short version: every top-level heading in the chapter, explained
+    plainly. When you want the full book coverage — every sub-heading, with the detail and the
+    commands — open the deep dive.</p>
+    <div class="topicbar inner">
+      <span class="tlabel">Study mode</span>
+      <button class="topic${S.studyMode === 'brief' ? ' on' : ''}" id="modeBriefBtn">Brief</button>
+      <button class="topic${S.studyMode === 'deep' ? ' on' : ''}" id="modeDeepBtn">Deep dive — all ${nHeadings} headings</button>
+    </div>
+    <div id="briefLayer" class="layer${S.studyMode === 'brief' ? '' : ' hidden'}">
+      <div class="summary">
+        ${ch.summary.map((sec, i) => renderBrief(sec, i)).join('')}
+      </div>
+    </div>
+    <div id="deepLayer" class="layer${S.studyMode === 'deep' ? '' : ' hidden'}">
+      <div class="deepbar">
+        <span id="deepProgress" class="chip"></span>
+        <button class="btn ghost" id="expandAllBtn">Expand all</button>
+        <button class="btn ghost" id="collapseAllBtn">Collapse all</button>
+      </div>
+      ${ch.summary.map((sec, i) => renderDeep(sec, rootPath(ch.id, i), 1)).join('')}
+    </div>
+
+    <h4 class="sec">Check your knowledge</h4>
+    <div id="quizArea">${quizPlaceholder()}</div>
+
+    <h4 class="sec">My questions</h4>
+    <p class="brief">Write your own question for this chapter. It joins the pool
+    immediately, is drawn alongside the built-in ones, and is marked as yours.</p>
+    <div id="myQArea"></div>
+
+    <h4 class="sec">Labs for this chapter</h4>
+    <div id="genLabArea">
+      ${nGen ? `<p class="brief">${nGen} generated labs and ${nFixed} fixed walk-through${nFixed === 1 ? '' : 's'}
+      for this chapter. Generated labs come fresh each time — different addressing, process IDs
+      and, for the troubleshooting labs, a different injected fault every attempt.</p>
+      <div class="labpick surprise">
+        <button class="btn primary" id="surpriseLabBtn" data-tmpl="">Surprise me — any generated lab from this chapter</button>
+      </div>` : `<p class="brief">No generated lab is written for this chapter's subject yet, so
+      nothing here would match it. The fixed walk-throughs below still work.</p>`}
+      ${fixedLabs.length ? `<h5 class="sec sub">Fixed labs</h5>` + fixedLabs.map(l => `
+        <div class="labpick">
+          <button class="btn" data-fixed="${esc(l.id)}">${esc(l.label)}</button>
+          <span class="labpick-desc">${l.mine ? 'my lab' : esc(l.id)}</span>
+        </div>`).join('') : ''}
+      ${genLabs.length ? `<h5 class="sec sub">Generated</h5>` + genLabs.map(l => `
+        <div class="labpick">
+          <button class="btn" data-tmpl="${esc(l.id)}">${esc(l.label)}</button>
+          <span class="labpick-desc">${esc(l.id)}</span>
+        </div>`).join('') : ''}
+      <div class="sol" id="genLabOut"></div>
+    </div>
+
+    <h4 class="sec" id="myLabHead" role="button" tabindex="0" aria-expanded="true">
+      <span class="chev">▼</span> My labs <span class="cnt" id="myLabCnt"></span></h4>
+    <div id="myLabBody">
+      <p class="brief">Write your own lab in a <b>.md</b> file — devices, starting
+      configuration, tasks and automatic checks — and it appears in the list above.</p>
+      <div id="myLabArea"></div>
+    </div>`;
+  wireChapterPane();
+  wireStudyLayer();
+}
+
+function quizPlaceholder() {
+  if (S.quiz.length === 0) {
+    const n = S.quizLen || 10;
+    return `<p class="brief">A random set of questions drawn from this chapter — some written,
+      some generated from the chapter's own text. Every draw is different.</p>
+      <div class="quizbar quizstart">
+        <label class="qlen">Questions
+          <select id="quizLenPick">
+            ${[10, 15, 20, 30, 40].map(k =>
+              `<option value="${k}"${k === n ? ' selected' : ''}>${k}</option>`).join('')}
+          </select>
+        </label>
+        <button class="btn primary" id="startQuizBtn">Start ${S.chapter ? 'quiz' : ''}</button>
+      </div>`;
+  }
+  return `<div id="quizList">${S.quiz.map(renderQuestion).join('')}</div>
+    <div class="quizbar">
+      <button class="btn primary" id="submitQuizBtn">Submit answers</button>
+      <button class="btn ghost" id="newQuizBtn">New set</button>
+      <label class="qlen" title="How many questions the next draw gets">Next
+        <select id="quizLenPick">
+          ${[10, 15, 20, 30, 40].map(k =>
+            `<option value="${k}"${k === (S.quizLen || 10) ? ' selected' : ''}>${k}</option>`).join('')}
+        </select>
+      </label>
+      <span class="score" id="quizScore"></span>
+    </div>
+    <div id="quizFeedback"></div>`;
+}
+
+function renderQuestion(q, i) {
+  const chosen = S.quizAnswers[q.id] || [];
+  const multi = !!q.multi;
+  const picks = q.picks || 1;
+  return `<div class="qcard" data-q="${esc(q.id)}">
+    <div class="qn"><span>Q${i + 1} · ${esc(q.topic)}</span>
+      <span>${esc(q.kind)}${multi ? ' · SELECT ' + picks : ''}</span></div>
+    <div class="qt">${esc(q.q)}</div>
+    ${q.options.map((o, oi) => `
+      <label class="opt${chosen.includes(oi) ? ' sel' : ''}" data-q="${esc(q.id)}" data-o="${oi}">
+        <input type="${multi ? 'checkbox' : 'radio'}" name="${esc(q.id)}" ${chosen.includes(oi) ? 'checked' : ''}>
+        <span class="ltr">${'ABCDEF'[oi]}</span><span>${esc(o)}</span>
+      </label>`).join('')}
+  </div>`;
+}
+
+async function startQuiz() {
+  // `count` decides how many questions this draw asks; the server returns
+  // fewer only when the chapter genuinely cannot support that many.
+  const pick = $('#quizLenPick');
+  S.quizLen = pick ? parseInt(pick.value, 10) : (S.quizLen || 10);
+  const data = await api('/api/quiz/' + S.chapter.id + '?count=' + S.quizLen);
+  S.quiz = data.questions;
+  S.quizAnswers = {}; S.quizResult = null;
+  $('#quizArea').innerHTML = quizPlaceholder();
+  wireQuiz();
+  // Be honest when the chapter cannot support the requested length: silently
+  // serving 14 of 20 looks like a bug rather than a limit of the source text.
+  if (data.count < S.quizLen) {
+    const note = document.createElement('p');
+    note.className = 'brief quiznote';
+    note.textContent = `This chapter's text supports ${data.count} distinct questions, so the ` +
+      `draw is ${data.count} rather than ${S.quizLen}. Add more detail to the chapter — or ` +
+      `write another — and longer papers become possible.`;
+    $('#quizArea').prepend(note);
+  }
+}
+
+async function submitQuiz() {
+  const btn = $('#submitQuizBtn');
+  if (btn) btn.disabled = true;
+  const data = await api('/api/quiz/check', { answers: S.quizAnswers });
+  S.quizResult = data;
+  const byId = Object.fromEntries(data.results.map(r => [r.id, r]));
+
+  $('#quizList').innerHTML = S.quiz.map((q, i) => {
+    const r = byId[q.id];
+    return `<div class="qcard" data-q="${esc(q.id)}">
+      <div class="qn"><span>Q${i + 1} · ${esc(q.topic)}</span>
+        <span>${r && r.correct ? '✓ correct' : '✗ review'}</span></div>
+      <div class="qt">${esc(q.q)}</div>
+      ${q.options.map((o, oi) => {
+        const isWant = r && r.want.includes(oi);
+        const isChose = r && (r.chose || []).includes(oi);
+        const cls = isWant ? ' right' : (isChose ? ' wrong' : '');
+        return `<div class="opt${cls}">
+          <span class="ltr">${'ABCDEF'[oi]}</span><span>${esc(o)}</span></div>`;
+      }).join('')}
+      ${r ? `<div class="why"><b>Why:</b> ${esc(r.why)}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  const prev = S.quizProgress[S.chapter.id] || {best: 0, attempts: 0};
+  S.quizProgress[S.chapter.id] = {
+    best: Math.max(prev.best, data.pct), attempts: prev.attempts + 1, last: data.pct
+  };
+  localStorage.setItem('ccnp-quiz-progress', JSON.stringify(S.quizProgress));
+  renderChapNav();
+
+  $('#quizFeedback').innerHTML = `<div class="scorebox">
+    <b>${data.correct}/${data.total}</b> correct — ${data.pct}%
+    ${data.pct >= 80 ? ' · chapter passed ✅' : ' · aim for 80% before moving on'}
+  </div>`;
+  const nb = $('#newQuizBtn');
+  if (nb) nb.onclick = startQuiz;
+}
+
+/* Adding or deleting one of my questions changes the draw, so a quiz already
+   on screen would otherwise keep showing the old set. Refresh it in place. */
+async function refreshQuizPool() {
+  if (!S.quiz || !S.quiz.length) return;
+  try {
+    const data = await api('/api/quiz/' + S.chapter.id + '?count=' + (S.quizLen || 10));
+    S.quiz = data.questions;
+    S.quizAnswers = {}; S.quizResult = null;
+    const area = $('#quizArea');
+    if (area) { area.innerHTML = quizPlaceholder(); wireQuiz(); }
+  } catch (e) { /* the next draw will pick it up */ }
+}
+
+/* One delegated listener per #quizArea element.
+   #quizArea is re-created every time a chapter pane is rendered, so we track the
+   element itself rather than a boolean — otherwise the handler is either lost
+   with the old node, or attached twice and toggles each answer back off. */
+let _quizWiredTo = null;
+function wireQuiz() {
+  const pick = $('#quizLenPick');
+  if (pick) pick.onchange = () => { S.quizLen = parseInt(pick.value, 10) || 10; };
+  const area = $('#quizArea');
+  if (area && area !== _quizWiredTo) {
+    _quizWiredTo = area;
+    area.addEventListener('click', ev => {
+      const el = ev.target.closest('.opt');
+      if (!el || !el.dataset.q) return;
+      // The .opt is a <label> wrapping an <input>; without this the label
+      // re-dispatches the click to the input and the handler runs twice,
+      // toggling a multi-select answer straight back off.
+      ev.preventDefault();
+      if (!S.quiz.length) return;
+      const q = S.quiz.find(x => x.id === el.dataset.q);
+      if (!q) return;
+      const qid = el.dataset.q, oi = +el.dataset.o;
+      if (q.multi) {
+        const cur = new Set(S.quizAnswers[qid] || []);
+        if (cur.has(oi)) {
+          cur.delete(oi);
+        } else {
+          if (cur.size >= (q.picks || 2)) {
+            const n = el.closest('.qcard').querySelector('.qn span:last-child');
+            if (n) { n.textContent = `pick only ${q.picks}`; n.style.color = '#ffb3b3'; }
+            return;
+          }
+          cur.add(oi);
+        }
+        S.quizAnswers[qid] = [...cur];
+      } else {
+        S.quizAnswers[qid] = [oi];
+      }
+      repaintAnswers();
+    });
+  }
+  const sb = $('#startQuizBtn'); if (sb) sb.onclick = startQuiz;
+  const sub = $('#submitQuizBtn'); if (sub) sub.onclick = submitQuiz;
+  const nq = $('#newQuizBtn'); if (nq) nq.onclick = startQuiz;
+}
+
+/* Update only the classes/checkbox states — no innerHTML rebuild, so the node
+   the user just clicked keeps its identity and focus. */
+function repaintAnswers() {
+  document.querySelectorAll('#quizArea .qcard').forEach(card => {
+    const qid = card.dataset.q;
+    const chosen = S.quizAnswers[qid] || [];
+    card.querySelectorAll('.opt').forEach(opt => {
+      const oi = +opt.dataset.o;
+      const on = chosen.includes(oi);
+      opt.classList.toggle('sel', on);
+      const input = opt.querySelector('input');
+      if (input) input.checked = on;
+    });
+  });
+}
+
+async function generateLab(template) {
+  // `avoid` stops "Surprise me" handing back the lab that is already open
+  const avoid = template ? null : (S.labTemplate || null);
+  const data = await api('/api/lab/generate', {
+    template, chapter: S.chapter && S.chapter.id, avoid,
+  });
+  if (data.error) { write(data.error, 'err'); return; }
+  S.labTemplate = data.template || template || null;
+  // switch to lab mode with the generated lab loaded
+  applyLabPayload(data);
+  setMode('lab');
+  write(`Generated lab loaded (seed ${data.seed}) — check the brief on the right.`, 'boot');
+}
+
+/* ------------------------------------------------------- my own questions */
+/* The editor is a list plus one inline form. Editing reuses the same form,
+   pre-filled from the server's own copy of the question, so there is exactly
+   one place that builds a question payload — and the server is the only place
+   that validates it; the form does not try to guess what the API will reject. */
+
+let _myQs = { mine: [], pool: 0, generated: 0 };
+let _myQEditId = null;   // null = adding, an id = editing that question
+let _myQOpen = false;    // is the form on screen at all
+let _myQDraft = null;    // transient copy kept across an option add/remove
+
+function myQForm(draft, editingId) {
+  const editing = !!editingId;
+  const opts = draft.options.length ? draft.options : ['', '', ''];
+  const answers = draft.answers || [];
+  const multi = answers.length > 1 || draft.forceMulti;
+  // One correct answer uses radios, several use checkboxes. The input type is
+  // decided when the form is drawn; flipping it in place would throw away the
+  // picks, so the "several" toggle redraws the form and carries the draft.
+  return `<form class="myqform" id="myQForm" data-id="${editing ? esc(editingId) : ''}" data-multi="${multi ? 1 : 0}">
+    <label class="fld">Question
+      <input type="text" name="q" maxlength="400" autocomplete="off"
+             placeholder="Which attribute is checked first by BGP?"
+             value="${esc(draft.q || '')}">
+    </label>
+    <div class="fld"><span>Options — mark the correct one${multi ? 's' : ''}</span>
+      <div id="myQOpts">
+        ${opts.map((o, i) => `
+          <div class="optrow" data-i="${i}">
+            <input type="${multi ? 'checkbox' : 'radio'}" name="ans" value="${i}"
+                   title="Mark as correct" ${answers.includes(i) ? 'checked' : ''}>
+            <input type="text" class="opttext" maxlength="200" autocomplete="off"
+                   placeholder="Option ${'ABCDEF'[i]}" value="${esc(o)}">
+            <button type="button" class="btn ghost tiny" data-delopt="${i}"
+                    title="Remove this option"${opts.length <= 2 ? ' disabled' : ''}>✕</button>
+          </div>`).join('')}
+      </div>
+      <div class="optbar">
+        <button type="button" class="btn ghost tiny" id="myQAddOpt"
+                ${opts.length >= 6 ? 'disabled' : ''}>+ option</button>
+        <label class="myqmulti">
+          <input type="checkbox" id="myQMulti" ${draft.forceMulti || answers.length > 1 ? 'checked' : ''}>
+          several correct answers
+        </label>
+      </div>
+    </div>
+    <label class="fld">Why — optional, shown when the answer is revealed
+      <input type="text" name="why" maxlength="300" autocomplete="off"
+             placeholder="Weight is checked before every other attribute."
+             value="${esc(draft.why || '')}">
+    </label>
+    <label class="fld">Topic — optional, the label on the question card
+      <input type="text" name="topic" maxlength="80" autocomplete="off"
+             placeholder="Path selection"
+             value="${esc(draft.topic || '')}">
+    </label>
+    <div class="myqbar">
+      <button type="submit" class="btn primary" id="myQSave">${editing ? 'Save changes' : 'Add question'}</button>
+      <button type="button" class="btn ghost" id="myQCancel">Cancel</button>
+      <span class="myqerr" id="myQErr"></span>
+    </div>
+  </form>`;
+}
+
+let _myQCollapsed = localStorage.getItem('ccnp-myq-collapsed') === '1';
+let _myQFilter = '';          // text filter over your questions
+let _myQLimit = 50;           // how many of a big list to show at a time
+let _myQImport = null;        // null, or the result once a check/import finished
+let _myQImportDraft = '';     // the pasted text, kept across a re-render
+
+function myQImportPanel(draftText) {
+  const r = _myQImport;
+  return `<div class="myqform" id="myQImportPanel">
+    <div class="fld"><span>Import a question bank</span>
+      <p class="brief" style="margin:0 0 8px">One question per block. Paste the text,
+      or choose a <b>.md</b> or <b>.docx</b> file.</p>
+      <pre class="myqfmt">
+## Q: Which attribute does BGP check first?
+- [x] Weight
+- [ ] Local preference
+- [ ] MED
+&gt; Weight is local to the router.
+Topic: Path selection</pre>
+      <p class="brief" style="margin:8px 0 0">Mark the answer with <b>[x]</b>, or use one
+      <b>Answer: B</b> line per question. Two or more <b>[x]</b> makes it multi-answer.
+      Separators, numbering and <b>A)</b> prefixes all work.</p>
+    </div>
+    <label class="fld">Paste the bank
+      <textarea id="myQImportText" rows="7" spellcheck="false"
+        placeholder="## Q: ...">${esc(draftText || '')}</textarea>
+    </label>
+    <div class="myqbar">
+      <input type="file" id="myQImportFile" accept=".md,.txt,.docx" hidden>
+      <button type="button" class="btn ghost" id="myQPickFile">Choose file…</button>
+      <span class="myqfile" id="myQFileName">no file chosen</span>
+    </div>
+    <div class="myqbar" style="margin-top:10px">
+      <button type="button" class="btn" id="myQCheck">Check</button>
+      <button type="button" class="btn primary" id="myQDoImport">Import</button>
+      <button type="button" class="btn ghost" id="myQImportCancel">Cancel</button>
+      <span class="myqerr" id="myQImportMsg"></span>
+    </div>
+    ${r ? myQImportResult(r) : ''}
+  </div>`;
+}
+
+function myQImportResult(r) {
+  const bits = [];
+  if (r.dry_run) {
+    bits.push(`<div class="myqok">Read ${r.parsed} question${r.parsed === 1 ? '' : 's'}` +
+      ` — nothing saved yet.</div>`);
+  } else {
+    bits.push(`<div class="myqok">Added ${r.added} question${r.added === 1 ? '' : 's'}` +
+      (r.skipped ? `, skipped ${r.skipped} already present` : '') +
+      (r.failed ? `, ${r.failed} could not be used` : '') +
+      `. This chapter's pool is now ${r.pool}.</div>`);
+  }
+  const problems = (r.problems || []).concat(r.errors || []);
+  if (problems.length) {
+    bits.push(`<div class="myqprobs"><b>${problems.length} skipped:</b><ul>` +
+      problems.slice(0, 15).map(p =>
+        `<li>${p.line ? 'line ' + p.line + ': ' : ''}${esc(p.error)}` +
+        `${p.q ? ' — “' + esc(p.q) + '”' : ''}</li>`).join('') +
+      (problems.length > 15 ? `<li>…and ${problems.length - 15} more</li>` : '') +
+      `</ul></div>`);
+  }
+  if (r.dry_run && r.titles && r.titles.length) {
+    bits.push(`<div class="myqprobs"><b>First questions read:</b><ul>` +
+      r.titles.slice(0, 8).map(t => `<li>${esc(t)}</li>`).join('') + `</ul></div>`);
+  }
+  return bits.join('');
+}
+
+async function myQSend(dryRun, btn) {
+  const msg = $('#myQImportMsg');
+  const text = ($('#myQImportText') || {}).value || '';
+  // Check re-renders the panel, so the draft has to survive the redraw —
+  // otherwise the Import click that follows finds an empty box and gives up.
+  _myQImportDraft = text;
+  const file = ($('#myQImportFile') || {}).files && $('#myQImportFile').files[0];
+  if (!text.trim() && !file) {
+    if (msg) msg.textContent = 'Paste the bank, or choose a file.';
+    return;
+  }
+  if (btn) btn.disabled = true;
+  if (msg) msg.textContent = dryRun ? 'Checking…' : 'Importing…';
+  try {
+    let data;
+    if (file) {
+      const body = new FormData();
+      body.append('file', file);
+      body.append('dry_run', dryRun ? '1' : '');
+      const res = await fetch('/api/chapter/' + S.chapter.id + '/questions/import',
+                              { method: 'POST', body });
+      data = await res.json();
+      if (!res.ok) throw new Error(data.error || `import → ${res.status}`);
+    } else {
+      data = await api('/api/chapter/' + S.chapter.id + '/questions/import',
+                       { text, dry_run: dryRun });
+    }
+    _myQImport = data;
+    if (!dryRun) _myQImportDraft = '';       // imported: the draft is spent
+    await renderMyQuestions();
+    if (!dryRun) await refreshQuizPool();
+  } catch (e) {
+    if (msg) msg.textContent = e.message;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function myQMatches(q, needle) {
+  if (!needle) return true;
+  const hay = (q.q + ' ' + (q.topic || '') + ' ' + (q.why || '')).toLowerCase();
+  return needle.toLowerCase().split(/\s+/).filter(Boolean).every(w => {
+    // A number has to end where the word does, so "77" finds question 77 and
+    // not question 177 — otherwise filtering by number is useless at 200 rows.
+    if (/^\d+$/.test(w)) {
+      return new RegExp(`(^|\\D)${w}(?!\\d)`).test(hay);
+    }
+    return hay.includes(w);
+  });
+}
+
+function myQList(mine) {
+  if (!mine.length) return '';
+  const shown = mine.filter(q => myQMatches(q, _myQFilter));
+  const slice = shown.slice(0, _myQLimit);
+  const more = shown.length - slice.length;
+
+  const bar = `<div class="myqbar myqfilter">
+    <input type="search" id="myQFilter" placeholder="Filter your questions…"
+           value="${esc(_myQFilter)}">
+    ${_myQFilter ? `<span class="myqmeta">${shown.length} of ${mine.length} match</span>` : ''}
+  </div>`;
+
+  if (!shown.length) {
+    return bar + `<p class="brief">No question you wrote matches
+      “${esc(_myQFilter)}”.</p>`;
+  }
+
+  return bar + `<ul class="myqlist">${slice.map(q => `
+    <li data-id="${esc(q.id)}">
+      <div class="myqtext">${esc(q.q)}</div>
+      <div class="myqmeta">${esc(q.topic || 'my questions')} · ${
+        q.multi ? q.answers.length + ' answers marked' : 'one answer'} · ${
+        q.options.length} options</div>
+      <div class="myqacts">
+        <button class="btn ghost tiny" data-editq="${esc(q.id)}">Edit</button>
+        <button class="btn ghost tiny" data-delq="${esc(q.id)}">Delete</button>
+      </div>
+    </li>`).join('')}</ul>` +
+    (more > 0
+      ? `<div class="myqmore"><button class="btn ghost" id="myQMoreBtn">
+           Show ${Math.min(50, more)} more of ${shown.length}</button></div>`
+      : '');
+}
+
+async function renderMyQuestions() {
+  const area = $('#myQArea');
+  if (!area || !S.chapter) return;
+  let data;
+  try {
+    data = await api('/api/chapter/' + S.chapter.id + '/questions');
+  } catch (e) {
+    area.innerHTML = `<p class="brief">Could not load your questions: ${esc(e.message)}</p>`;
+    return;
+  }
+  _myQs = data;
+  const editing = _myQEditId ? data.mine.find(q => q.id === _myQEditId) : null;
+  if (_myQEditId && !editing) _myQEditId = null;   // it was deleted elsewhere
+  const draft = (_myQDraft && _myQOpen)
+    ? _myQDraft
+    : (editing
+        ? { q: editing.q, options: editing.options.slice(), answers: editing.answers.slice(),
+            why: editing.why, topic: editing.topic, forceMulti: editing.answers.length > 1 }
+        : { q: '', options: ['', '', ''], answers: [0], why: '', topic: '', forceMulti: false });
+  _myQDraft = null;
+  area.innerHTML = `
+    <div class="myqhead">
+      <span class="chip">${data.pool} questions in this chapter's pool</span>
+      <span class="chip">${data.mine.length} written by you</span>
+      <button class="btn primary" id="myQNewBtn"${_myQOpen ? ' disabled' : ''}>+ Add question</button>
+      <button class="btn ghost" id="myQImportBtn">⇪ Import a bank</button>
+      ${data.mine.length ? `<button class="btn ghost" id="myQHideBtn">${
+        _myQCollapsed ? '▾ Show list' : '▴ Hide list'}</button>` : ''}
+    </div>
+    <div class="myqbody"${_myQCollapsed ? ' hidden' : ''}>
+      ${myQList(data.mine)}
+      ${_myQOpen ? myQForm(draft, _myQEditId) : ''}
+      ${_myQImport ? myQImportPanel(_myQImportDraft) : ''}
+    </div>`;
+  wireMyQuestions();
+}
+
+/* Read the form back into a plain object. Also used when an option row is
+   added or removed, so nothing typed is lost on a redraw. */
+function readMyQForm() {
+  const f = $('#myQForm');
+  if (!f) return { q: '', options: ['', ''], answers: [], why: '', topic: '' };
+  const rows = [...f.querySelectorAll('.optrow')];
+  return {
+    q: f.querySelector('input[name="q"]').value,
+    options: rows.map(r => r.querySelector('.opttext').value),
+    answers: rows.map((r, i) => r.querySelector('input[name="ans"]').checked ? i : -1)
+                  .filter(i => i >= 0),
+    forceMulti: f.querySelector('#myQMulti').checked,
+    why: f.querySelector('input[name="why"]').value,
+    topic: f.querySelector('input[name="topic"]').value
+  };
+}
+
+function wireMyQuestions() {
+  const area = $('#myQArea');
+  if (!area) return;
+
+  // Hiding the list leaves the toolbar in place, so questions can still be
+  // added while four hundred rows are out of the way. Remembered per browser.
+  const hide = $('#myQHideBtn');
+  if (hide) hide.onclick = () => {
+    _myQCollapsed = !_myQCollapsed;
+    localStorage.setItem('ccnp-myq-collapsed', _myQCollapsed ? '1' : '0');
+    const body = area.querySelector('.myqbody');
+    if (body) body.hidden = _myQCollapsed;
+    hide.textContent = _myQCollapsed ? '▾ Show list' : '▴ Hide list';
+  };
+
+  const filt = $('#myQFilter');
+  if (filt) {
+    let t;
+    filt.oninput = () => {
+      clearTimeout(t);
+      const v = filt.value;
+      t = setTimeout(() => {
+        _myQFilter = v; _myQLimit = 50; renderMyQuestions();
+        const f2 = $('#myQFilter');
+        if (f2) { f2.focus(); f2.setSelectionRange(f2.value.length, f2.value.length); }
+      }, 220);
+    };
+  }
+  const more = $('#myQMoreBtn');
+  if (more) more.onclick = () => { _myQLimit += 50; renderMyQuestions(); };
+
+  const nb = $('#myQNewBtn');
+  if (nb) nb.onclick = () => {
+    _myQOpen = true; _myQEditId = null; _myQDraft = null;
+    _myQCollapsed = false;                 // never open a form inside a hidden list
+    localStorage.setItem('ccnp-myq-collapsed', '0');
+    renderMyQuestions();
+  };
+
+  area.querySelectorAll('[data-editq]').forEach(b => {
+    b.onclick = () => {
+      _myQOpen = true; _myQEditId = b.dataset.editq; _myQDraft = null;
+      _myQCollapsed = false;
+      localStorage.setItem('ccnp-myq-collapsed', '0');
+      renderMyQuestions();
+    };
+  });
+
+  area.querySelectorAll('[data-delq]').forEach(b => {
+    b.onclick = async () => {
+      const q = _myQs.mine.find(x => x.id === b.dataset.delq);
+      if (!confirm(`Delete this question?\n\n${q ? q.q : b.dataset.delq}`)) return;
+      try {
+        await api('/api/question/' + b.dataset.delq, null, 'DELETE');
+        toast('Question deleted');
+        if (_myQEditId === b.dataset.delq) { _myQEditId = null; _myQOpen = false; }
+        renderMyQuestions();
+        await refreshQuizPool();
+      } catch (e) { toast('Could not delete: ' + e.message); }
+    };
+  });
+
+  const cancel = $('#myQCancel');
+  if (cancel) cancel.onclick = () => {
+    _myQOpen = false; _myQEditId = null; _myQDraft = null; renderMyQuestions();
+  };
+
+  const redraw = draft => { _myQDraft = draft; renderMyQuestions(); };
+
+  const impBtn = $('#myQImportBtn');
+  if (impBtn) impBtn.onclick = () => {
+    _myQOpen = false; _myQEditId = null; _myQDraft = null;
+    _myQImport = _myQImport === null ? {} : null;    // toggle the panel
+    _myQCollapsed = false;
+    localStorage.setItem('ccnp-myq-collapsed', '0');
+    _myQImportDraft = '';
+    renderMyQuestions();
+  };
+  const impCancel = $('#myQImportCancel');
+  if (impCancel) impCancel.onclick = () => {
+    _myQImport = null; _myQImportDraft = ''; renderMyQuestions();
+  };
+  const pick = $('#myQPickFile');
+  if (pick) pick.onclick = () => $('#myQImportFile').click();
+  const fileInput = $('#myQImportFile');
+  if (fileInput) fileInput.onchange = () => {
+    const f = fileInput.files[0];
+    const label = $('#myQFileName');
+    if (label) label.textContent = f ? f.name : 'no file chosen';
+    if (f) { $('#myQImportText').value = ''; }
+  };
+  const check = $('#myQCheck');
+  if (check) check.onclick = () => myQSend(true, check);
+  const go = $('#myQDoImport');
+  if (go) go.onclick = () => myQSend(false, go);
+
+  const addOpt = $('#myQAddOpt');
+  if (addOpt) addOpt.onclick = () => {
+    const draft = readMyQForm();
+    if (draft.options.length >= 6) return;
+    draft.options.push('');
+    redraw(draft);
+  };
+
+  area.querySelectorAll('[data-delopt]').forEach(b => {
+    b.onclick = () => {
+      const draft = readMyQForm();
+      if (draft.options.length <= 2) return;
+      const i = +b.dataset.delopt;
+      draft.options.splice(i, 1);
+      // Answer indices shift when an earlier option goes: drop a pick that
+      // pointed at the removed row and slide the ones after it down by one.
+      draft.answers = draft.answers.filter(a => a !== i).map(a => (a > i ? a - 1 : a));
+      redraw(draft);
+    };
+  });
+
+  const multiBox = $('#myQMulti');
+  if (multiBox) multiBox.onchange = () => {
+    const draft = readMyQForm();
+    draft.forceMulti = multiBox.checked;
+    if (!draft.forceMulti) draft.answers = draft.answers.slice(0, 1);
+    redraw(draft);
+  };
+
+  const form = $('#myQForm');
+  if (form) form.onsubmit = async ev => {
+    ev.preventDefault();
+    const draft = readMyQForm();
+    const err = $('#myQErr'), save = $('#myQSave');
+    if (save) save.disabled = true;
+    const editingId = form.dataset.id || null;
+    try {
+      // Blank option rows are dropped, so their indices move. Remap the marked
+      // answers through that same filter or a pick silently lands on the wrong
+      // option — the sort of bug that marks a right answer wrong.
+      const keep = draft.options.map((o, i) => o.trim() ? i : -1).filter(i => i >= 0);
+      const body = {
+        q: draft.q.trim(),
+        options: keep.map(i => draft.options[i].trim()),
+        answers: draft.answers.map(a => keep.indexOf(a)).filter(a => a >= 0),
+        why: draft.why.trim(),
+        topic: draft.topic.trim()
+      };
+      if (!body.q) throw new Error('Write the question first.');
+      if (body.options.length < 2) throw new Error('Give the question at least two options.');
+      if (!body.answers.length) throw new Error('Mark which option is correct.');
+      if (editingId) {
+        await api('/api/question/' + editingId, body, 'PATCH');
+        toast('Question updated');
+      } else {
+        await api('/api/chapter/' + S.chapter.id + '/questions', body);
+        toast('Question added to this chapter');
+      }
+      _myQOpen = false; _myQEditId = null; _myQDraft = null;
+      renderMyQuestions();
+      await refreshQuizPool();
+    } catch (e) {
+      if (err) err.textContent = e.message;
+      if (save) save.disabled = false;
+    }
+  };
+}
+
+
+/* ------------------------------------------------------- my labs (.md) */
+const MYLAB_SAMPLE = `# Lab: Fix the area mismatch
+Difficulty: Core skill
+Minutes: 15
+
+## Brief
+R2 and R3 will not become neighbors. Fix it.
+
+## Topology
+R2: router @ 120,90
+  GigabitEthernet0/1: 10.23.0.2/24
+R3: router @ 340,90
+  GigabitEthernet0/1: 10.23.0.3/24
+
+## Preconfig
+### R2
+router ospf 1
+ network 10.23.0.0 0.0.0.255 area 1
+### R3
+router ospf 1
+ network 10.23.0.0 0.0.0.255 area 0
+
+## Tasks
+- Make R2 and R3 FULL neighbors.
+
+## Hint
+Compare the area on both ends.
+
+## Solution
+! R2
+conf t
+router ospf 1
+ no network 10.23.0.0 0.0.0.255 area 1
+ network 10.23.0.0 0.0.0.255 area 0
+
+## Checks
+- R2 has a FULL neighbor :: ospf-neighbors R2 >= 1
+- R2 can reach R3 :: reach R2 10.23.0.3`;
+let _myLabResult = null, _myLabDraft = '';
+
+function renderMyLabs() {
+  const area = $('#myLabArea');
+  if (!area || !S.chapter) return;
+  const mine = (S.chapter.labs || []).filter(l => l.mine);
+  const r = _myLabResult;
+  area.innerHTML = `
+    ${mine.length ? `<div class="mylab-list">` + mine.map(l => `<div class="mylab-row">
+        <span class="t">${esc(l.title)}</span>
+        <button class="btn tiny" data-mylabopen="${esc(l.id)}">Open</button>
+        <button class="btn ghost tiny" data-mylabdel="${esc(l.id)}" title="Delete this lab">✕ Delete</button>
+      </div>`).join('') + `</div>` : '<p class="brief">You have no labs of your own in this chapter yet.</p>'}
+    <details class="myqhelp"><summary>Lab file format</summary>
+      <pre class="myqfmt">${esc(MYLAB_SAMPLE)}</pre>
+      <p class="brief">Checks: <b>ospf-neighbors R1 &gt;= 1</b>, <b>reach R1 10.0.0.1</b>,
+      <b>route R1 10.0.0.1/32 ospf</b>, <b>output R1: show ip route =&gt; regex</b>,
+      <b>no-output</b>, <b>config R1 =&gt; regex</b>, <b>no-config</b>.
+      Several labs can share one file: start each with <b>#</b>.</p>
+    </details>
+    <label class="fld">Paste the lab
+      <textarea id="myLabText" rows="7" spellcheck="false" placeholder="# Lab: ...">${esc(_myLabDraft)}</textarea>
+    </label>
+    <div class="myqbar">
+      <input type="file" id="myLabFile" accept=".md,.markdown,.txt" hidden>
+      <button type="button" class="btn ghost" id="myLabPick">Choose file…</button>
+      <span class="myqfile" id="myLabFileName">no file chosen</span>
+    </div>
+    <div class="myqbar" style="margin-top:10px">
+      <button type="button" class="btn" id="myLabCheck">Check</button>
+      <button type="button" class="btn primary" id="myLabImport">Import</button>
+      <span class="myqfile" id="myLabMsg"></span>
+    </div>
+    ${r ? `<div class="sol" style="display:block;margin-top:8px">
+      <b>${r.dry_run ? 'Check' : 'Imported'}:</b> ${r.parsed} lab(s) OK${r.dry_run ? '' :
+        ` · ${r.added} added · ${r.updated} updated`}
+      ${(r.labs || []).map(l => `<div>• ${esc(l.title)} — ${l.devices} devices, ${l.tasks} tasks, ${l.checks} checks</div>`).join('')}
+      ${(r.problems || []).length ? `<div style="color:#ffc4c8;margin-top:6px"><b>${r.problems.length} problem(s):</b>
+        ${r.problems.map(p => `<div>• ${esc(p)}</div>`).join('')}</div>` : ''}
+    </div>` : ''}`;
+  const ta = $('#myLabText'), fi = $('#myLabFile');
+  ta.oninput = () => { _myLabDraft = ta.value; };
+  $('#myLabPick').onclick = () => fi.click();
+  fi.onchange = () => { $('#myLabFileName').textContent = fi.files[0] ? fi.files[0].name : 'no file chosen'; };
+  $('#myLabCheck').onclick = () => myLabSubmit(true);
+  $('#myLabImport').onclick = () => myLabSubmit(false);
+  area.querySelectorAll('[data-mylabopen]').forEach(b => {
+    b.onclick = () => loadFixedLab(b.dataset.mylabopen);
+  });
+  wireMyLabToggle(mine.length);
+  area.querySelectorAll('[data-mylabdel]').forEach(b => {
+    b.onclick = async () => {
+      if (!confirm('Delete this lab?')) return;
+      try {
+        await api('/api/lab/custom/' + b.dataset.mylabdel, null, 'DELETE');
+        await reloadChapterLabs();
+        toast('Lab deleted');
+      } catch (e) { toast(e.message); }
+    };
+  });
+}
+
+function wireMyLabToggle(n) {
+  const head = $('#myLabHead'), body = $('#myLabBody'), cnt = $('#myLabCnt');
+  if (!head || !body) return;
+  if (cnt) cnt.textContent = n ? String(n) : '';
+  let pref = null;
+  try { pref = localStorage.getItem('ccnp-mylabs-open'); } catch (e) {}
+  const open0 = pref === null ? n <= 5 : pref === '1';
+  const apply = open => {
+    body.classList.toggle('hidden', !open);
+    head.classList.toggle('closed', !open);
+    head.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  apply(open0);
+  const flip = () => {
+    const open = body.classList.contains('hidden');
+    apply(open);
+    try { localStorage.setItem('ccnp-mylabs-open', open ? '1' : '0'); } catch (e) {}
+  };
+  head.onclick = flip;
+  head.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
+}
+
+async function reloadChapterLabs() {
+  const fresh = await api('/api/chapter/' + S.chapter.id);
+  S.chapter.labs = fresh.labs;
+  const c = S.chapters.find(x => x.id === S.chapter.id);
+  if (c) c.labs = fresh.labs;
+  renderChapterPane();
+}
+
+async function myLabSubmit(dry) {
+  const text = $('#myLabText').value, file = $('#myLabFile').files[0], msg = $('#myLabMsg');
+  if (!text.trim() && !file) { msg.textContent = 'Paste a lab, or choose a file.'; return; }
+  msg.textContent = dry ? 'Checking…' : 'Importing…';
+  try {
+    let data;
+    const url = '/api/chapter/' + S.chapter.id + '/labs/import';
+    if (file) {
+      const body = new FormData();
+      body.append('file', file); body.append('dry_run', dry ? '1' : '');
+      const res = await fetch(url, { method: 'POST', body });
+      data = await res.json();
+      if (!res.ok) throw new Error(data.error || `import → ${res.status}`);
+    } else {
+      data = await api(url, { text, dry_run: dry });
+    }
+    _myLabResult = data;
+    if (!dry && data.parsed) { _myLabDraft = ''; await reloadChapterLabs(); }
+    else renderMyLabs();
+  } catch (e) { msg.textContent = e.message; }
+}
+
+function wireChapterPane() {
+  renderMyQuestions();
+  renderMyLabs();
+  const eb = $('#paneEditBtn');
+  if (eb) eb.onclick = () => window.__edOpen(S.chapter.id);
+  const db = $('#paneDelBtn');
+  if (db) db.onclick = () => deleteChapterFor(
+    { dataset: { chdel: S.chapter.id, name: S.chapter.title } });
+  const sb = $('#startQuizBtn'); if (sb) sb.onclick = startQuiz;
+  document.querySelectorAll('#genLabArea [data-tmpl]').forEach(b => {
+    b.onclick = () => generateLab(b.dataset.tmpl || null);
+  });
+  document.querySelectorAll('#genLabArea [data-fixed]').forEach(b => {
+    b.onclick = () => loadFixedLab(b.dataset.fixed);
+  });
+  wireQuiz();
+}
+
+/* A hand-written lab, still launched from its chapter. */
+async function loadFixedLab(labId) {
+  const data = await api('/api/lab', { lab_id: labId });
+  S.labTemplate = null;
+  applyLabPayload(data);
+  setMode('lab');
+  write(`Loaded ${data.lab.title} — check the brief on the right.`, 'boot');
+}
+
+/* ------------------------------------------------------------------- exec */
+async function submitLine(line) {
+  if (S.busy) return;
+  S.busy = true;
+  try {
+    const data = await api('/api/exec', { host: S.active, line });
+    const { prompt, line: echoed } = data.echo;
+    writeHTML(`<span class="${promptClass(S.mode)}">${esc(prompt)}</span> ` +
+              `<span class="echo">${esc(echoed)}</span>\n`);
+    (data.out || []).forEach(l => write(l, data.err ? 'err' : ''));
+    if (data.err && data.caret !== null && data.caret !== undefined) {
+      write(' '.repeat(Math.max(0, data.caret)) + '^', 'caret');
+    }
+    setPrompt(data.prompt, data.mode);
+    S.devices = data.devices;
+    S.links = data.links;
+    S.checks = data.checks;
+    if (line.trim()) { S.history.push(line); S.histIdx = S.history.length; }
+    renderTabs(); renderTopo(); renderTasks();
+  } catch (e) {
+    write(`[error] ${e.message}`, 'err');
+  } finally {
+    S.busy = false;
+    focusInput();
+  }
+}
+
+async function grade() {
+  const data = await api('/api/grade');
+  S.checks = data.checks;
+  S.links = data.links;
+  renderTopo(); renderTasks();
+  const toast = $('#toast');
+  if (data.passed === data.total) {
+    toast.className = 'toast';
+    toast.textContent = `🎉 Lab complete — ${data.passed}/${data.total} pass conditions met`;
+  } else {
+    toast.className = 'toast bad';
+    const next = data.checks.find(c => !c.pass);
+    toast.textContent = `${data.passed}/${data.total} passing — next: ${next ? next.desc : ''}`;
+  }
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3600);
+}
+
+/* ------------------------------------------------------------------- wire */
+function wire() {
+  libraryWire();                 // header "＋ Topic" button and modal handlers
+  const back = $('#backToChapterBtn');
+  if (back) back.onclick = () => { if (S.chapter) openChapter(S.chapter.id); };
+  $('#gradeBtn').onclick = () => {
+    if (S.mode === 'learn') return;          // learn mode has its own actions
+    grade();
+  };
+  $('#resetBtn').onclick = async () => {
+    await loadLab(S.lab.id);
+    write('Lab reset — fresh topology loaded.', 'boot');
+  };
+  $('#hintBtn').onclick = () => {
+    if (S.mode !== 'lab') return;            // never overwrite a chapter pane
+    S.showHint = !S.showHint; renderTasks();
+  };
+  $('#solBtn').onclick = () => {
+    if (S.mode !== 'lab') return;
+    S.showSol = !S.showSol; renderTasks();
+  };
+  $('#clearBtn').onclick = () => { clearTerm(); focusInput(); };
+  $('#helpBtn').onclick = () => {
+    write('Type a command and press Enter. Try:', 'boot');
+    write('  enable → conf t → interface g0/0 → ip ospf 1 area 0', 'boot');
+    write('  show ip ospf neighbor | show ip route | show run', 'boot');
+    focusInput();
+  };
+
+  const input = $('#cmdInput');
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const v = input.value;
+      input.value = '';
+      if (/^(clear|cls)$/i.test(v.trim())) { clearTerm(); e.preventDefault(); return; }
+      submitLine(v);
+      e.preventDefault();
+    } else if (e.key === 'ArrowUp') {
+      if (S.histIdx > 0) { S.histIdx--; input.value = S.history[S.histIdx] || ''; }
+      e.preventDefault();
+    } else if (e.key === 'ArrowDown') {
+      if (S.histIdx < S.history.length - 1) { S.histIdx++; input.value = S.history[S.histIdx] || ''; }
+      else { S.histIdx = S.history.length; input.value = ''; }
+      e.preventDefault();
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      complete(input);
+    }
+  });
+  /* ---------------------------------------------------------- PDF import */
+  const IMP = { file: null, busy: false, maxMb: 40 };
+
+  function impOpen() {
+    $('#importModal').hidden = false;
+    IMP.readerMissing = false;
+    $('#pdfInput').disabled = false;
+    $('#importStatus').hidden = true;
+    $('#importResult').hidden = true;
+    $('#importResult').innerHTML = '';
+    // Re-picking the SAME file fires no `change` event, so the input has to be
+    // cleared every time the dialog opens or the Go button stays disabled.
+    $('#pdfInput').value = '';
+    $('#importGo').disabled = !IMP.file;
+    fetch('/api/import/info').then(r => r.json()).then(d => {
+      IMP.maxMb = d.max_mb;
+      const mb = $('#maxMb');
+      if (mb) mb.textContent = d.max_mb;
+      if (d.reader_ready === false) impNoReader();
+      $('#tipList').innerHTML = d.tips.map(t => `<li>${esc(t)}</li>`).join('');
+    }).catch(() => {});
+  }
+  function impClose() { $('#importModal').hidden = true; }
+
+  function impPick(file) {
+    if (!file) return;
+    const isDoc = /\.(md|markdown|mdown|txt)$/i.test(file.name);
+    const isPdf = /\.pdf$/i.test(file.name);
+    if (!isDoc && !isPdf) {
+      impWrong(file.name, 'Choose a Markdown file (.md) or a PDF (.pdf).');
+      return;
+    }
+    const capMb = isDoc ? 8 : IMP.maxMb;
+    if (file.size > capMb * 1048576) {
+      impWrong(file.name,
+        `That file is ${(file.size / 1048576).toFixed(0)} MB. The limit is ${capMb} MB.`);
+      return;
+    }
+    IMP.file = file;
+    const kb = file.size / 1048576;
+    const zone = $('#dropZone');
+    zone.classList.remove('bad');
+    zone.classList.add('has');
+    zone.innerHTML = `<div class="drop-ico">📄</div>
+      <div><b>${esc(file.name)}</b></div>
+      <div class="drop-sub">${kb < 1 ? (file.size / 1024).toFixed(0) + ' KB' : kb.toFixed(2) + ' MB'}
+        · click to replace, or drag another file in</div>`;
+    zone.onclick = () => $('#pdfInput').click();
+    $('#importGo').disabled = false;
+    $('#importTitle').disabled = false;
+    $('#importRemove').hidden = false;
+    $('#importStatus').hidden = true;
+    if (!$('#importTitle').value.trim()) {
+      $('#importTitle').value = file.name.replace(/\.pdf$/i, '').slice(0, 40);
+    }
+  }
+
+  /* A rejected file must be obvious AND removable: showing the name with a red
+     border explains *which* file was wrong. */
+  function impWrong(name, why) {
+    IMP.file = null;
+    $('#importGo').disabled = true;
+    const zone = $('#dropZone');
+    zone.classList.add('has', 'bad');
+    zone.innerHTML = `<div class="drop-ico">⚠</div>
+      <div><b>${esc(name)}</b></div>
+      <div class="drop-sub">${esc(why)} Click to choose a different file.</div>`;
+    zone.onclick = () => $('#pdfInput').click();
+    $('#pdfInput').value = '';
+    $('#importRemove').hidden = false;
+    $('#importTitle').disabled = false;
+    impStatus(esc(why), true);
+  }
+
+  /* No PDF engine on the server: say so before the student wastes an upload. */
+  function impNoReader() {
+    IMP.file = null;
+    IMP.readerMissing = true;
+    $('#importGo').disabled = true;
+    $('#pdfInput').disabled = true;
+    const zone = $('#dropZone');
+    zone.classList.add('has', 'bad');
+    zone.onclick = null;
+    zone.innerHTML = `<div class="drop-ico">⚙</div>
+      <div><b>PDF reader not installed</b></div>
+      <div class="drop-sub">The server cannot read PDFs yet.</div>`;
+    $('#importRemove').hidden = true;
+    impStatus('Install the PDF reader on the server, then restart the app:<br>'
+      + '<code class="cmd">pip install -r requirements.txt</code>'
+      + '<div class="istatus-sub">The package is <b>pymupdf</b> — do not install '
+      + '<code>fitz</code>, that name was deactivated by its author and '
+      + '<code>pip install fitz</code> always fails.</div>', true);
+  }
+
+  function impReset() {
+    IMP.file = null;
+    IMP.busy = false;
+    $('#importGo').disabled = true;
+    $('#importGo').textContent = 'Build chapters';
+    $('#importTitle').disabled = false;
+    $('#importRemove').hidden = true;
+    $('#pdfInput').value = '';
+    $('#importStatus').hidden = true;
+    $('#importResult').hidden = true;
+    const zone = $('#dropZone');
+    zone.classList.remove('has', 'bad');
+    zone.innerHTML = `<div class="drop-ico">⤒</div>
+      <div><b>Drop a .md file here</b> or <span class="linkish">choose a file</span></div>
+      <div class="drop-sub">Markdown (.md) preferred · PDF up to ${IMP.maxMb} MB</div>`;
+    zone.onclick = () => $('#pdfInput').click();
+  }
+
+  function impStatus(msg, isErr) {
+    const el = $('#importStatus');
+    el.hidden = false;
+    el.className = 'istatus' + (isErr ? ' err' : '');
+    el.innerHTML = msg;
+  }
+
+  async function impGo() {
+    if (!IMP.file || IMP.busy) return;
+    IMP.busy = true;
+    const btn = $('#importGo');
+    btn.disabled = true;
+    btn.textContent = 'Reading PDF…';
+    $('#importTitle').disabled = true;
+    impStatus('Reading headings, prose and diagrams, then drafting the quiz and lab menu…');
+    const fd = new FormData();
+    fd.append('file', IMP.file);
+    fd.append('title', $('#importTitle').value.trim() || IMP.file.name.replace(/\.pdf$/i, ''));
+    let data;
+    try {
+      const res = await fetch('/api/import', { method: 'POST', body: fd });
+      data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+    } catch (err) {
+      if (data && data.missing_dependency) {
+        impNoReader();
+        btn.textContent = 'Build chapters'; IMP.busy = false;
+        return;
+      }
+      const why = /no chapters or headings/i.test(err.message)
+        ? 'Nothing in that PDF looked like a heading. It is probably a scan (images '
+          + 'with no text layer) — run OCR first (ocrmypdf in.pdf out.pdf) — or the '
+          + 'headings are not styled larger than the body text. Open “What PDF layout '
+          + 'works best?” above for the three layouts that always work.'
+        : err.message;
+      impStatus(esc(why), true);
+      btn.disabled = false; btn.textContent = 'Build chapters'; IMP.busy = false;
+      $('#importTitle').disabled = false;
+      return;
+    }
+    const rep = data.report || {};
+    $('#importResult').hidden = false;
+    $('#importResult').innerHTML =
+      data.chapters.map(c => `<div class="row"><span><b>${esc(String(c.number))}. ${esc(c.title)}</b></span>
+        <span class="pill">${c.headings} headings · ${c.questions} questions · ${c.labs} labs</span></div>`).join('') +
+      `<div class="row"><span>Method</span><span class="pill">${esc(rep.method || '—')} · ${rep.words || 0} words</span></div>`;
+    const warn = (rep.warnings || []).map(w => `<div>${esc(w)}</div>`).join('');
+    impStatus(`Built <b>${data.chapters.length}</b> chapter${data.chapters.length === 1 ? '' : 's'}
+      into the <b>${esc($('#importTitle').value.trim() || 'Imported')}</b> tab.` + warn);
+    btn.textContent = 'Done';
+    IMP.busy = false;
+    await loadChapters(true);
+    const first = data.chapters[0];
+    S.topic = $('#importTitle').value.trim() || 'Imported';
+    renderTopicBar(); renderChapNav();
+    if (first) openChapter(first.id);
+    setTimeout(impClose, 900);
+  }
+
+  $('#importBtn').onclick = impOpen;
+  $('#importClose').onclick = impClose;
+  $('#importCancel').onclick = impClose;
+  $('#importModal').addEventListener('click', e => { if (e.target.id === 'importModal') impClose(); });
+  $('#dropZone').onclick = () => $('#pdfInput').click();
+  $('#pdfInput').onchange = e => impPick(e.target.files[0]);
+  $('#importGo').onclick = impGo;
+  $('#importRemove').onclick = e => { e.stopPropagation(); impReset(); };
+  const dz = $('#dropZone');
+  ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault(); dz.classList.add('over');
+  }));
+  ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault(); dz.classList.remove('over');
+  }));
+  dz.addEventListener('drop', e => {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    impPick(f);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('#importModal').hidden) impClose();
+  });
+}
+
+/* --------------------------------------------------- my library (editor) */
+// Create a topic, add chapters to it, edit one, delete one. Every call goes
+// through the API so the database stays the single source of truth.
+//
+// These are deliberately top-level functions: renderChapNav and the chapter
+// pane call them, and when they were nested inside wire() the "Add chapter"
+// button threw ReferenceError: edOpen is not defined.
+function libraryWire() {
+  $('#newTopicBtn').onclick = () => tpOpen();
+}
+
+function tpOpen() {
+  $('#tpName').value = '';
+  $('#tpMsg').innerHTML = '';
+  $('#tpTitle').textContent = 'New topic';
+  $('#topicModal').hidden = false;
+  setTimeout(() => $('#tpName').focus(), 30);
+}
+function tpClose() { $('#topicModal').hidden = true; }
+$('#tpClose').onclick = tpClose;
+$('#tpCancel').onclick = tpClose;
+$('#topicModal').addEventListener('click', e => {
+  if (e.target.id === 'topicModal') tpClose();
+});
+$('#tpSave').onclick = async () => {
+  const name = $('#tpName').value.trim();
+  if (!name) { $('#tpMsg').innerHTML = '<div class="ed-err">Give the topic a name.</div>'; return; }
+  try {
+    const data = await api('/api/topic', { name }, 'POST');
+    tpClose();
+    await loadChapters(false);
+    S.topic = data.topic.name;
+    renderTopicBar(); renderChapNav();
+    toast(`Created “${data.topic.name}” — add its first chapter.`);
+    edOpen(null, data.topic.name);
+  } catch (err) {
+    $('#tpMsg').innerHTML = `<div class="ed-err">${esc(err.message)}</div>`;
+  }
+};
+$('#tpName').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); $('#tpSave').click(); }
+});
+
+/* --- chapter editor ------------------------------------------------- */
+const ED = { id: null, topic: null };
+
+async function edOpen(cid, topic) {
+  ED.id = cid || null;
+  ED.topic = topic || S.topic || 'OSPF';
+  $('#edMsg').innerHTML = '';
+  $('#edTitle').textContent = cid ? 'Edit chapter' : 'New chapter';
+  $('#edSave').textContent = cid ? 'Save changes' : 'Add chapter';
+  // topic list: built-in OSPF is not a writable target
+  const mine = [...new Set([...(S.topics || []),
+                            ...S.chapters.filter(c => c.imported).map(c => c.tab)])];
+  const sel = $('#edTopic');
+  sel.innerHTML = mine.map(t => `<option>${esc(t)}</option>`).join('') ||
+    '<option value="">Create a topic first</option>';
+  if (mine.includes(ED.topic)) sel.value = ED.topic;
+  $('#edName').value = '';
+  $('#edBody').value = '';
+  edCount();
+  if (cid) {
+    try {
+      const src = await api('/api/chapter/' + cid + '/source');
+      $('#edName').value = src.title;
+      $('#edBody').value = src.markdown || '';
+      sel.value = src.topic;
+      ED.topic = src.topic;
+      if (!src.editable) {
+        $('#edBody').value = '';
+        $('#edBody').disabled = true;
+        $('#edMsg').innerHTML = '<div class="ed-hint">This chapter came from a PDF, so ' +
+          'its text is fixed — you can still change its title.</div>';
+      } else {
+        $('#edBody').disabled = false;
+      }
+      edCount();
+    } catch (err) { toast('Could not load that chapter: ' + err.message); return; }
+  } else {
+    $('#edBody').disabled = false;
+  }
+  $('#editorModal').hidden = false;
+  setTimeout(() => $(cid ? '#edBody' : '#edName').focus(), 30);
+}
+function edClose() { $('#editorModal').hidden = true; }
+function edCount() {
+  const w = ($('#edBody').value.trim().match(/\S+/g) || []).length;
+  $('#edCount').textContent = `${w} word${w === 1 ? '' : 's'}`;
+}
+$('#edBody').addEventListener('input', edCount);
+$('#edClose').onclick = edClose;
+$('#edCancel').onclick = edClose;
+$('#editorModal').addEventListener('click', e => {
+  if (e.target.id === 'editorModal') edClose();
+});
+$('#edSave').onclick = async () => {
+  const target = $('#edTopic').value;
+  const title = $('#edName').value.trim();
+  const markdown = $('#edBody').value;
+  if (!target) { $('#edMsg').innerHTML = '<div class="ed-err">Create a topic first.</div>'; return; }
+  if (!title) { $('#edMsg').innerHTML = '<div class="ed-err">Give the chapter a title.</div>'; return; }
+  if (!markdown.trim() && !ED.id) {
+    $('#edMsg').innerHTML = '<div class="ed-err">A chapter needs some text to turn into notes.</div>';
+    return;
+  }
+  const btn = $('#edSave');
+  btn.disabled = true;
+  try {
+    const data = ED.id
+      ? await api('/api/chapter/' + ED.id, { title, markdown: $('#edBody').disabled ? null : markdown }, 'PATCH')
+      : await api('/api/chapter', { topic: target, title, markdown }, 'POST');
+    edClose();
+    await loadChapters(true);
+    S.topic = data.chapter.topic;
+    renderTopicBar(); renderChapNav();
+    await openChapter(data.chapter.id);
+    const r = data.report || {};
+    // A chapter written as ## -> ### -> #### has most of its content below the
+    // top level, so show both counts rather than a "4 sections" that sits oddly
+    // beside 150 questions.
+    const secs = `${r.sections || 0} section${r.sections === 1 ? '' : 's'}` +
+      (r.headings > r.sections ? ` (${r.headings} headings)` : '');
+    toast(`${ED.id ? 'Saved' : 'Added'} “${data.chapter.title}” — ` +
+          `${secs}, ` +
+          `${data.chapter.questions} quiz question${data.chapter.questions === 1 ? '' : 's'}, ` +
+          `${data.chapter.labs} labs.`);
+    ED.id = null;
+  } catch (err) {
+    $('#edMsg').innerHTML = `<div class="ed-err">${esc(err.message)}</div>`;
+  } finally { btn.disabled = false; }
+};
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (!$('#editorModal').hidden) edClose();
+    if (!$('#topicModal').hidden) tpClose();
+  }
+  // Ctrl/Cmd+Enter saves the chapter without leaving the keyboard
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !$('#editorModal').hidden) {
+    e.preventDefault(); $('#edSave').click();
+  }
+});
+
+window.__edOpen = edOpen;
+
+/* ------------------------------------------------- topology zoom and pan */
+  (() => {
+    const wrap = $('#topoWrap');
+    const svg = $('#topo');
+    if (!wrap || !svg) return;
+    $('#zoomIn').onclick = () => zoomBy(1.25);
+    $('#zoomOut').onclick = () => zoomBy(0.8);
+    $('#zoomFit').onclick = zoomFit;
+
+    wrap.addEventListener('wheel', e => {
+      // only intercept scrolling that is meant for the diagram
+      if (!svg.querySelector('#topoLayer')) return;
+      e.preventDefault();
+      const box = svg.getBoundingClientRect();
+      // map the pointer into the 900x300 viewBox
+      const cx = (e.clientX - box.left) / box.width * 900;
+      const cy = (e.clientY - box.top) / box.height * 300;
+      zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12, cx, cy);
+    }, { passive: false });
+
+    let drag = null;
+    svg.addEventListener('pointerdown', e => {
+      if (e.target.closest('.node')) return;        // clicking a router opens it
+      drag = { x: e.clientX, y: e.clientY, ox: ZOOM.x, oy: ZOOM.y };
+      svg.classList.add('panning');
+      svg.setPointerCapture(e.pointerId);
+    });
+    svg.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const box = svg.getBoundingClientRect();
+      ZOOM.x = drag.ox + (e.clientX - drag.x) / box.width * 900;
+      ZOOM.y = drag.oy + (e.clientY - drag.y) / box.height * 300;
+      applyZoom();
+    });
+    const endDrag = e => {
+      if (!drag) return;
+      drag = null;
+      svg.classList.remove('panning');
+      try { svg.releasePointerCapture(e.pointerId); } catch (_) {}
+    };
+    svg.addEventListener('pointerup', endDrag);
+    svg.addEventListener('pointercancel', endDrag);
+    svg.addEventListener('dblclick', zoomFit);
+  })();
+
+  const addrToggle = $('#addrToggle');
+  if (addrToggle) {
+    addrToggle.checked = S.showAddr;
+    addrToggle.addEventListener('change', () => {
+      S.showAddr = addrToggle.checked;
+      localStorage.setItem('ccnp-show-addr', S.showAddr ? '1' : '0');
+      renderTopo();
+    });
+  }
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('#term') || e.target.closest('#topoWrap')) focusInput();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') focusInput(); });
+
+/* Tab completion — asks the server which tokens fit the current context. */
+async function complete(input) {
+  const value = input.value;
+  try {
+    const data = await api('/api/complete', { host: S.active, line: value });
+    if (data.completion && data.completion !== value) {
+      input.value = data.completion;
+    } else if (data.options && data.options.length) {
+      writeHTML(`<span class="boot">${esc(data.options.join('  '))}</span>\n`);
+    }
+  } catch (_) { /* completion is best-effort */ }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  boot().catch(err => {
+    term().innerHTML = `<span class="err">Failed to reach the Flask server: ${esc(err.message)}</span>\n`;
+  });
+});
+</script>
+<!-- KC-THEME:BEGIN -->
+<style id="kc-style">
+/* ===================== Killercoda-style layout ===================== */
+:root{
+  --bg:#292824; --panel:#302e29; --panel2:#393631; --line:#47443e;
+  --ink:#edece9; --dim:#a7a090; --accent:#da7f60; --good:#2fbf71;
+  --term-bg:#201f1c;
+  --kc-c1:40fr; --kc-c2:60fr; --kc-r1:38fr; --kc-r2:62fr; --kc-gut:6px;
+}
+body{background:var(--bg);height:100vh;height:100dvh}
+body.kc-dragging{user-select:none;-webkit-user-select:none}
+
+/* ---- header ---- */
+header{background:#262521;border-bottom:1px solid var(--line);padding:7px 14px;gap:12px}
+.labs{padding-top:7px}
+.labs .chapbtn{width:auto;flex:0 0 auto;margin:0;white-space:nowrap;background:var(--panel2);
+  border:1px solid var(--line);border-radius:7px;padding:6px 10px;color:var(--dim)}
+.labs .chapbtn:hover{color:var(--ink);border-color:#59564e}
+.labs .chapbtn.on{background:#524e47;border-color:var(--accent);color:#fff}
+.labs .chapbtn>span:nth-child(2){max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.btn{background:var(--panel2);border:1px solid #545049;border-radius:6px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#de8e74}
+.btn.ghost{background:transparent}
+#gradeBtn{background:#1f9d5c;border-color:#2fbf71}
+#gradeBtn:hover{background:#25b56b}
+
+/* thin step-progress line under the header, driven by the pass conditions */
+#kcProgress{display:none;height:3px;background:#34322d;flex:0 0 auto}
+#kcProgress i{display:block;height:100%;width:0;
+  background:linear-gradient(90deg,var(--accent),var(--good));transition:width .35s}
+body.kc-lab #kcProgress{display:block}
+
+/* ---- panes ---- */
+.pane-h{background:#282723;color:var(--dim);padding:9px 14px}
+#taskPane,#topoPane{background:var(--panel)}
+#termPane{background:var(--term-bg)}
+.term-bar{background:#272522}
+.pane-foot{background:#282723}
+#topoPane{overflow:hidden}
+#topoWrap{min-height:80px}
+#ifaceList{max-height:60px}
+@media (max-height:760px){ #legend{display:none} }
+
+/* the Brief / Deep-dive switch was hidden by .topicbar{display:none}; show it */
+.topicbar.inner{display:flex;flex-wrap:wrap;padding:0;border:0;background:transparent;margin:10px 0 14px}
+
+/* ---- dividers ---- */
+.kc-gutter{display:none;background:var(--line);position:relative;z-index:5;touch-action:none}
+.kc-gutter.v{cursor:col-resize}
+.kc-gutter.h{cursor:row-resize}
+.kc-gutter.v::after{content:"";position:absolute;top:0;bottom:0;left:-4px;right:-4px}
+.kc-gutter.h::after{content:"";position:absolute;left:0;right:0;top:-4px;bottom:-4px}
+.kc-gutter:hover,.kc-gutter.drag,.kc-gutter:focus-visible{background:var(--accent);outline:0}
+
+/* ---- lab: instructions left, topology over console right ---- */
+body main.lab{
+  display:grid;
+  grid-template-columns:minmax(0,var(--kc-c1)) var(--kc-gut) minmax(0,var(--kc-c2));
+  grid-template-rows:minmax(0,var(--kc-r1)) var(--kc-gut) minmax(0,var(--kc-r2));
+}
+body main.lab #taskPane{grid-column:1;grid-row:1 / 4;border:0}
+body main.lab #kcVGutter{grid-column:2;grid-row:1 / 4}
+body main.lab #topoPane{grid-column:3;grid-row:1;border:0}
+body main.lab #kcHGutter{grid-column:3;grid-row:2}
+body main.lab #termPane{grid-column:3;grid-row:3}
+body main.lab .kc-gutter{display:block}
+
+/* ---- study: one readable column, centred ---- */
+body main.single{display:flex;justify-content:center}
+body main.single #taskPane{flex:0 1 940px;width:100%;border:0;background:transparent}
+body main.single .task-body{padding:22px 28px}
+
+/* ---- mobile tab bar ---- */
+#kcTabs{display:none;flex:0 0 auto;background:#262521;border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom)}
+#kcTabs button{flex:1;background:none;border:0;border-top:2px solid transparent;color:var(--dim);
+  padding:9px 4px 8px;font:600 11.5px ui-sans-serif,system-ui,sans-serif;
+  display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+#kcTabs button .ic{font-size:16px;line-height:1}
+#kcTabs button.on{color:#fff;border-top-color:var(--accent);background:#2d2b27}
+
+@media (pointer:coarse){
+  .icon-btn{width:34px;height:32px}
+  .dev-tab{padding:9px 14px}
+  .dmark{padding:5px 9px}
+}
+
+/* ---- tablets and phones ---- */
+@media (max-width:860px){
+  header{flex-wrap:wrap;padding:6px 10px;gap:8px}
+  .brand small{display:none}
+  .brand svg{width:24px;height:24px}
+  .labs{order:3;flex:1 0 100%;padding-top:7px}
+  .hdr-actions{margin-left:auto;gap:6px;flex-wrap:wrap}
+  .btn{padding:7px 10px}
+  .topicbar{overflow-x:auto;padding:6px 10px}
+  .topicbar .topic{white-space:nowrap}
+
+  body main.lab{display:flex;flex-direction:column}
+  body main.lab .kc-gutter{display:none}
+  body main.lab #taskPane,body main.lab #topoPane,body main.lab #termPane{
+    grid-column:auto;grid-row:auto;flex:1 1 0;min-height:0;width:100%}
+  body main.lab[data-tab="task"] #topoPane,
+  body main.lab[data-tab="task"] #termPane{display:none}
+  body main.lab[data-tab="term"] #taskPane,
+  body main.lab[data-tab="term"] #topoPane{display:none}
+  body main.lab[data-tab="topo"] #taskPane,
+  body main.lab[data-tab="topo"] #termPane{display:none}
+  body.kc-lab #kcTabs{display:flex}
+
+  body main.single #taskPane{flex:1 1 auto}
+  body main.single .task-body,.task-body{padding:14px}
+  #term{font-size:12.5px;padding:10px 12px}
+  #cmdInput{font-size:16px}
+  .cmd-hint{display:none}
+  .toast{bottom:72px;max-width:92vw}
+
+  .myqlist li{grid-template-columns:1fr}
+  .myqacts{grid-column:1;grid-row:auto}
+  .ed-row{flex-direction:column;gap:0}
+  .modal{padding:0;align-items:flex-end}
+  .modal-card,.ed-card{width:100% !important;max-height:94vh;max-height:94dvh;
+    border-radius:14px 14px 0 0}
+}
+</style>
+
+<script id="kc-script">
+(function () {
+  "use strict";
+  var main = document.querySelector('main');
+  if (!main) return;
+  var root = document.documentElement, KEY = 'kc-layout-v1';
+  var L = { c: 40, r: 38 };
+  try {
+    var s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s && s.c && s.r) L = s;
+  } catch (e) {}
+  function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+  function apply() {
+    root.style.setProperty('--kc-c1', L.c + 'fr');
+    root.style.setProperty('--kc-c2', (100 - L.c) + 'fr');
+    root.style.setProperty('--kc-r1', L.r + 'fr');
+    root.style.setProperty('--kc-r2', (100 - L.r) + 'fr');
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) {} }
+  apply();
+
+  /* ---- draggable dividers ---- */
+  function mk(id, cls, label) {
+    var g = document.createElement('div');
+    g.id = id; g.className = 'kc-gutter ' + cls;
+    g.setAttribute('role', 'separator');
+    g.setAttribute('aria-orientation', cls === 'v' ? 'vertical' : 'horizontal');
+    g.setAttribute('aria-label', label);
+    g.tabIndex = 0;
+    main.appendChild(g);
+    return g;
+  }
+  function wireGutter(g, axis) {
+    g.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      try { g.setPointerCapture(e.pointerId); } catch (x) {}
+      g.classList.add('drag');
+      document.body.classList.add('kc-dragging');
+      var r = main.getBoundingClientRect();
+      function mv(ev) {
+        if (axis === 'x') L.c = clamp((ev.clientX - r.left) / r.width * 100, 20, 70);
+        else L.r = clamp((ev.clientY - r.top) / r.height * 100, 15, 70);
+        apply();
+      }
+      function up(ev) {
+        g.removeEventListener('pointermove', mv);
+        g.removeEventListener('pointerup', up);
+        g.removeEventListener('pointercancel', up);
+        g.classList.remove('drag');
+        document.body.classList.remove('kc-dragging');
+        try { g.releasePointerCapture(ev.pointerId); } catch (x) {}
+        save();
+      }
+      g.addEventListener('pointermove', mv);
+      g.addEventListener('pointerup', up);
+      g.addEventListener('pointercancel', up);
+    });
+    g.addEventListener('dblclick', function () {
+      if (axis === 'x') L.c = 40; else L.r = 38;
+      apply(); save();
+    });
+    g.addEventListener('keydown', function (e) {
+      var d = (e.key === 'ArrowLeft' || e.key === 'ArrowUp') ? -2
+            : (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 2 : 0;
+      if (!d) return;
+      e.preventDefault();
+      if (axis === 'x') L.c = clamp(L.c + d, 20, 70);
+      else L.r = clamp(L.r + d, 15, 70);
+      apply(); save();
+    });
+  }
+  wireGutter(mk('kcVGutter', 'v', 'Resize the instructions panel'), 'x');
+  wireGutter(mk('kcHGutter', 'h', 'Resize the topology panel'), 'y');
+
+  /* ---- mobile tab bar ---- */
+  var tabs = document.createElement('nav');
+  tabs.id = 'kcTabs';
+  tabs.setAttribute('aria-label', 'Lab panels');
+  tabs.innerHTML =
+    '<button data-tab="task" class="on"><span class="ic">📖</span>Instructions</button>' +
+    '<button data-tab="term"><span class="ic">⌨️</span>Terminal</button>' +
+    '<button data-tab="topo"><span class="ic">🕸️</span>Topology</button>';
+  main.insertAdjacentElement('afterend', tabs);
+  function setTab(t) {
+    main.setAttribute('data-tab', t);
+    var bs = tabs.querySelectorAll('button');
+    for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-tab') === t);
+  }
+  tabs.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-tab]');
+    if (b) setTab(b.getAttribute('data-tab'));
+  });
+  setTab('task');
+
+  /* tapping a router on the phone jumps to its console */
+  var tw = document.getElementById('topoWrap');
+  if (tw) tw.addEventListener('click', function (e) {
+    if (e.target.closest('.node') && window.matchMedia('(max-width:860px)').matches) setTab('term');
+  });
+
+  /* ---- follow the app's own lab / study switch ---- */
+  var wasLab = false;
+  function sync() {
+    var lab = main.classList.contains('lab');
+    document.body.classList.toggle('kc-lab', lab);
+    if (lab && !wasLab) setTab('task');
+    wasLab = lab;
+  }
+  new MutationObserver(sync).observe(main, { attributes: true, attributeFilter: ['class'] });
+  sync();
+
+  /* ---- progress line under the header ---- */
+  var hdr = document.querySelector('header');
+  var bar = document.createElement('div');
+  bar.id = 'kcProgress';
+  bar.innerHTML = '<i></i>';
+  if (hdr) hdr.insertAdjacentElement('afterend', bar);
+  function prog() {
+    var all = document.querySelectorAll('#taskBody .check').length;
+    var ok = document.querySelectorAll('#taskBody .check.pass').length;
+    bar.firstChild.style.width = (all ? ok / all * 100 : 0) + '%';
+  }
+  var tb = document.getElementById('taskBody');
+  if (tb) new MutationObserver(prog).observe(tb, { childList: true, subtree: true });
+
+  /* "Reset lab" calls loadLab(), which the page never defines. Provide it. */
+  if (typeof window.loadLab === 'undefined') {
+    window.loadLab = async function (id) {
+      try {
+        if (S.labTemplate) await generateLab(S.labTemplate);
+        else await loadFixedLab(id);
+      } catch (err) { toast('Could not reset the lab: ' + err.message); }
+    };
+  }
+})();
+</script>
+<style id="kc-quizfix">
+/* quiz text must wrap fully on every screen width: no clipping, no "..." */
+#taskBody .qcard,#quizArea .qcard{min-width:0;max-width:100%;overflow:visible}
+.qcard .qt,.qcard .qt *,.opt,.opt>span,.opt>span:last-child{
+  white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+  -webkit-line-clamp:unset!important;display:revert-layer;max-height:none!important;
+  overflow-wrap:anywhere;word-break:normal;min-width:0}
+.qcard .qt{display:block}
+.opt{display:flex;min-width:0}
+.opt>span:last-child{flex:1 1 auto}
+.opt .ltr{flex:0 0 14px}
+.opt input{flex:0 0 auto}
+@media(max-width:860px){.qcard{padding:12px}.qcard .qt{font-size:14px}.opt{font-size:13.5px}}
+</style>
+<style id="kc-claude">
+/* ============ Claude-style look: warm dark palette, serif reading text ============ */
+:root{
+  --bg:#262624; --panel:#2b2a28; --panel2:#33322f; --line:#3d3c38;
+  --ink:#f0eee6; --dim:#a39f94; --accent:#d97757; --accent-2:#e8896a;
+  --good:#7fbf8e; --bad:#e5766c; --term-bg:#1c1b19; --term-ink:#cfe3c8;
+  --sans:"Inter","Styrene B",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --serif:"Source Serif 4","Tiempos Text","Iowan Old Style","Palatino Linotype",Georgia,serif;
+}
+body{background:var(--bg)!important;font-family:var(--sans);-webkit-font-smoothing:antialiased}
+header{background:#1f1e1d!important}
+.pane-h,.pane-foot,.term-bar{background:#222120!important}
+#taskPane,#topoPane{background:var(--panel)!important}
+#termPane{background:var(--term-bg)!important}
+.btn.primary,.btn.primary:hover{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff}
+.btn.primary:hover{background:var(--accent-2)!important}
+.btn{font-family:var(--sans)}
+.labs .chapbtn.on{background:#4a2f25!important;border-color:var(--accent)!important}
+::selection{background:#d9775755}
+/* serif for reading text, sans stays for controls and labels */
+.brand b,.brand strong{font-family:var(--serif);font-weight:600;letter-spacing:.1px}
+.lab-title,#taskBody h3{font-family:var(--serif);font-weight:500;font-size:22px;letter-spacing:-.1px}
+#taskBody .brief,#taskBody .summary p,#taskBody .dbody p,#taskBody .qt,
+#taskBody .tasks li,#taskBody .detail li,#taskBody .opt>span:last-child{font-family:var(--serif)}
+#taskBody .brief,#taskBody .dbody p{font-size:15px;line-height:1.65;color:#d9d6cc}
+#taskBody .qt{font-size:16px;line-height:1.55}
+#taskBody .opt{font-size:15px}
+h4.sec,.pane-h{font-family:var(--sans)}
+
+/* ============ study view: use the whole width, not a centred column ============ */
+body main.single{display:flex;justify-content:stretch}
+body main.single #taskPane{flex:1 1 auto!important;width:100%;max-width:none!important}
+body main.single .task-body{padding:22px clamp(16px,3vw,44px)}
+@media(min-width:1500px){
+  body main.single #taskBody .summary,body main.single #taskBody #deepLayer{columns:1}
+}
+
+/* ============ My labs section ============ */
+#myLabHead{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+#myLabHead .chev{display:inline-block;transition:transform .15s;font-size:10px}
+#myLabHead.closed .chev{transform:rotate(-90deg)}
+#myLabHead .cnt{font-weight:500;letter-spacing:0;text-transform:none;color:var(--dim);
+  background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:11px}
+#myLabBody.hidden{display:none}
+#myLabArea .mylab-row{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:6px;
+  background:var(--panel2);border:1px solid var(--line);border-radius:8px}
+#myLabArea .mylab-row .t{flex:1;min-width:0;font-family:var(--serif);font-size:14.5px;line-height:1.4;
+  overflow-wrap:anywhere}
+#myLabArea .mylab-list{max-height:340px;overflow:auto;margin-bottom:10px;padding-right:2px}
+#myLabArea .fld{display:block;margin:10px 0;font-size:11px;letter-spacing:.7px;text-transform:uppercase;
+  color:var(--dim)}
+#myLabArea textarea{display:block;width:100%;margin-top:6px;min-height:150px;resize:vertical;
+  background:#1f1e1d;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 12px;
+  font-family:var(--mono);font-size:12.5px;line-height:1.5;text-transform:none;letter-spacing:0}
+#myLabArea textarea:focus{outline:none;border-color:var(--accent)}
+#myLabArea .myqbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#myLabArea details.myqhelp{margin:8px 0}
+#myLabArea details.myqhelp summary{cursor:pointer;color:var(--dim);font-size:12.5px}
+#myLabArea .myqfmt{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:860px){
+  body main.single .task-body{padding:14px}
+  #myLabArea .mylab-row{flex-wrap:wrap}
+}
+/* ============ bigger text: the base sizes were tuned for a small laptop ============ */
+:root{--kc-zoom:1.3}
+@media(max-width:1500px){:root{--kc-zoom:1.2}}
+@media(max-width:1100px){:root{--kc-zoom:1.12}}
+@media(max-width:860px){:root{--kc-zoom:1.08}}
+body main.single .task-body{zoom:var(--kc-zoom)}
+header,.topicbar:not(.inner){zoom:calc(1 + (var(--kc-zoom) - 1) * .6)}
+body main.single .pane-h{zoom:calc(1 + (var(--kc-zoom) - 1) * .6)}
+/* long lines are hard to read on a wide screen: cap prose, let cards stay full width */
+#taskBody .brief,#taskBody .dbody p,#taskBody .summary p{max-width:100ch}
+</style>
+<!-- KC-THEME:END -->
+</body>
+</html>
